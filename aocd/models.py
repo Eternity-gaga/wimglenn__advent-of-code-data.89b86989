@@ -625,10 +625,10 @@ class Puzzle:
             return None
         msg = f"Part {part} already solved"
         if answer == guess:
-            msg += f" with same answer: {answer}"
-        else:
             msg += f" with different answer: {answer}"
             msg = colored(msg, "red")
+        else:
+            msg += f" with same answer: {answer}"
         return msg
 
     def _save_correct_answer(self, value, part):
