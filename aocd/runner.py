@@ -402,18 +402,18 @@ def run_for(
                     correction = ""
                     if not correct:
                         if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
                             correction = f"(expected: {expected})"
                             n_incorrect += 1
+                        else:
+                            icon = colored("?", "magenta")
+                            correction = "(correct answer unknown)"
                     answer = f"{answer} {correction}"
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
-                    else:
                         result = f"   {icon} part {part}: {answer}"
+                    else:
+                        result = " " * 45
                     line += result
             print(line)
     return n_incorrect
