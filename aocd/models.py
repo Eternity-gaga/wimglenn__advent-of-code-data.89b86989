@@ -764,17 +764,17 @@ class Puzzle:
                 pa, pb = hits
                 self._save_correct_answer(pa.code.text, "a")
                 self._save_correct_answer(pb.code.text, "b")
-        elif "The first half of this puzzle is complete!" in text:  # part b unlocked
+        elif "The first half of this puzzle is complete!" in text:  # init, or dead token - doesn't really matter
+            if not self.prose0_path.is_file():
+                if "Advent of Code" in text:
+                    _ensure_intermediate_dirs(self.prose0_path)
+                    self.prose0_path.write_text(text, encoding="utf-8")
+        else:  # part b unlocked
             if not self.prose1_path.is_file():
                 _ensure_intermediate_dirs(self.prose1_path)
                 self.prose1_path.write_text(text, encoding="utf-8")
             [pa] = [p for p in soup.find_all("p") if p.text.startswith(hit)]
             self._save_correct_answer(pa.code.text, "a")
-        else:  # init, or dead token - doesn't really matter
-            if not self.prose0_path.is_file():
-                if "Advent of Code" in text:
-                    _ensure_intermediate_dirs(self.prose0_path)
-                    self.prose0_path.write_text(text, encoding="utf-8")
 
     def _get_prose(self):
         # prefer to return full prose (i.e. part b is solved or unlocked)
