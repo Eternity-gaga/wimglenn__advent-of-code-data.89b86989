@@ -579,11 +579,11 @@ class Puzzle:
                 my_stats = self.user.get_stats(self.year)
                 n_stars = sum(len(val) for val in my_stats.values())
                 if n_stars == 49:
-                    log.info("Got 49 stars already, getting 50th...")
-                    self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
-                else:
                     rem = 49 - n_stars
                     log.info("Got %d stars, need %d more for part b", n_stars, rem)
+                else:
+                    log.info("Got 49 stars already, getting 50th...")
+                    self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
         elif "Did you already complete it" in message:
             color = "yellow"
         elif "That's not the right answer" in message:
@@ -594,6 +594,8 @@ class Puzzle:
                 context = soup.article.text
             log.warning("wrong answer: %s", context)
         elif "You gave an answer too recently" in message:
+            log.warning("Unrecognised submit message %r", message)
+        else:
             wait_pattern = r"You have (?:(\d+)m )?(\d+)s left to wait"
             try:
                 [(minutes, seconds)] = re.findall(wait_pattern, message)
@@ -607,8 +609,6 @@ class Puzzle:
                 log.info("Waiting %d seconds to autoretry", wait_time)
                 time.sleep(wait_time)
                 return self._submit(value=value, part=part, reopen=reopen, quiet=quiet)
-        else:
-            log.warning("Unrecognised submit message %r", message)
         if not quiet:
             print(colored(message, color=color))
         return response
