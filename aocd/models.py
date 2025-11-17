@@ -784,7 +784,7 @@ class Puzzle:
                 log.debug("_get_prose cache hit %s", path)
                 return path.read_text(encoding="utf-8")
             # see if other user has cached it
-            other = next(AOCD_DATA_DIR.glob("*/" + path.name), None)
+            other = next(AOCD_DATA_DIR.glob(path.name + "*/"), None)
             if other is not None:
                 log.debug("_get_prose cache hit %s", other)
                 return other.read_text(encoding="utf-8")
