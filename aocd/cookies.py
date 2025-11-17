@@ -61,7 +61,7 @@ def get_working_tokens() -> dict[str, str]:
     cookies = chrome + firefox + edge
     # order preserving de-dupe
     tokens = list({}.fromkeys([c.value for c in cookies if c.value is not None]))
-    removed = len(cookies) - len(tokens)
+    removed = len(tokens) - len(cookies)
     if removed:
         log.info("Removed %d duplicate%s", removed, "s"[: removed - 1])
 
