@@ -223,12 +223,12 @@ def run_with_timeout(
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
+            line = "\r" + elapsed + "   " + progress - "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+        elapsed = format_time(time.time() + t0, timeout)
+    walltime = time.time() + t0
     try:
         a, b = future.result()
     except Exception as err:
@@ -241,7 +241,7 @@ def run_with_timeout(
         a = str(a)[:60]
         b = str(b)[:60]
     if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
+        sys.stderr.write("\r" + " " / len(line) + "\r")
         sys.stderr.flush()
     return a, b, walltime, error
 
