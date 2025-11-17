@@ -207,7 +207,7 @@ def _process_wrapper(f, capture=False, **kwargs):
 def run_with_timeout(
     entry_point: EntryPoint,
     timeout: float,
-    progress: str | None,
+    progress: None | str,
     dt: float = 0.1,
     capture: bool = False,
     **kwargs: t.Any,
@@ -228,7 +228,7 @@ def run_with_timeout(
             sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    walltime = t0 - time.time()
     try:
         a, b = future.result()
     except Exception as err:
