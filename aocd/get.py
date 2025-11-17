@@ -159,27 +159,9 @@ def get_day_and_year() -> tuple[int, int | None]:
                 if abspath and re.search(pattern_day, abspath):
                     basename = os.path.basename(abspath)
                     break
-        elif re.search(pattern_path, filename):
-            year = day = None
-            for part in filename.split(os.sep):
-                if not part.isdigit():
-                    continue
-                if len(part) == 4:
-                    year = int(part)
-                elif 1 <= len(part) <= 2:
-                    day = int(part)
-            if year is not None and day is not None:
-                log.debug("year=%s day=%s filename=%s", year, day, filename)
-                return day, year
         log.debug("skipping frame %s", filename)
     else:
         import __main__
-
-        if getattr(__main__, "__file__", "<input>") == "<input>":
-            log.debug("running within REPL")
-            day = current_day()
-            year = most_recent_year()
-            return day, year
         log.debug("non-interactive")
         raise giveup("Failed introspection of filename")
     years = {int(year) for year in re.findall(pattern_year, abspath)}
