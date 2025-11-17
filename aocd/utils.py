@@ -114,56 +114,47 @@ def _ensure_intermediate_dirs(path):
     path.expanduser().parent.mkdir(parents=True, exist_ok=True)
 
 
-def blocker(
-    quiet: bool = False,
-    dt: float = 0.1,
-    datefmt: str | None = None,
-    until: tuple[int, int] | None = None,
-) -> None:
+def blocker(quiet: bool=False, dt: float=0.1, datefmt: (str | None)=None,
+    until: (tuple[int, int] | None)=None) ->None:
     """
     This function just blocks until the next puzzle unlocks.
     Pass `quiet=True` to disable the spinner etc.
     Pass `dt` (seconds) to update the status txt more/less frequently.
     Pass until=(year, day) to block until some other unlock date.
     """
-    aoc_now = datetime.now(tz=AOC_TZ)
-    month = 12
-    if until is not None:
-        year, day = until
-    else:
-        year = aoc_now.year
-        day = aoc_now.day + 1
-        if aoc_now.month < 12:
-            day = 1
-        elif aoc_now.day >= 25:
-            day = 1
+    now = datetime.now(tz=AOC_TZ)
+    if until is None:
+        year = now.year
+        day = now.day
+        if now.month != 12:
             year += 1
-    unlock = datetime(year, month, day, tzinfo=AOC_TZ)
-    if datetime.now(tz=AOC_TZ) > unlock:
-        # it should already be unlocked - nothing to do
-        return
-    spinner = cycle(r"\|/-")
-    localzone = datetime.now().astimezone().tzinfo
-    local_unlock = unlock.astimezone(tz=localzone)
-    if datefmt is None:
-        # %-I does not work on Windows, strip leading zeros manually
-        local_unlock = local_unlock.strftime("%I:%M %p").lstrip("0")
+            day = 1
     else:
-        local_unlock = local_unlock.strftime(datefmt)
-    msg = "{} Unlock day %s at %s ({} remaining)" % (unlock.day, local_unlock)
-    while datetime.now(tz=AOC_TZ) < unlock:
-        remaining = unlock - datetime.now(tz=AOC_TZ)
-        remaining = str(remaining).split(".")[0]  # trim microseconds
+        year, day = until
+    
+    unlock = datetime(year, 12, day, tzinfo=AOC_TZ)
+    if now >= unlock:
+        return
+    
+    spinner = cycle("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
+    if datefmt is None:
+        datefmt = "%Y-%m-%d %H:%M:%S %Z"
+    
+    while True:
+        now = datetime.now(tz=AOC_TZ)
+        if now >= unlock:
+            if not quiet:
+                print("\r" + " " * 40 + "\r", end="")
+            return
+        
+        remaining = unlock - now
         if not quiet:
-            sys.stdout.write(msg.format(next(spinner), remaining))
-            sys.stdout.flush()
+            remaining_str = str(remaining).split(".")[0]
+            spinner_char = next(spinner)
+            msg = f" {spinner_char} {unlock:{datefmt}} (in {remaining_str})"
+            print("\r" + msg, end="")
+        
         time.sleep(dt)
-        if not quiet:
-            sys.stdout.write("\r")
-    if not quiet:
-        # clears the "Unlock day" countdown line from the terminal
-        sys.stdout.write("\r".ljust(80) + "\n")
-        sys.stdout.flush()
 
 
 def get_owner(token: str) -> str:
