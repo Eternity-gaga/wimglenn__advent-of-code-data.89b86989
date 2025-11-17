@@ -413,13 +413,15 @@ class Puzzle:
         """Has the second part of this puzzle been solved correctly yet?"""
         return bool(getattr(self, "answer_b", None))
 
-    def answered(self, part: PuzzlePart) -> bool:
+    def answered(self, part: PuzzlePart) ->bool:
         """Has the specified part of this puzzle been solved correctly yet?"""
-        if part == "a":
-            return bool(getattr(self, "answer_a", None))
-        if part == "b":
-            return bool(getattr(self, "answer_b", None))
-        raise AocdError('part must be "a" or "b"')
+        part = str(part).replace("1", "a").replace("2", "b").lower()
+        if part not in {"a", "b"}:
+            raise AocdError('part must be "a" or "b"')
+        try:
+            return bool(self._get_answer(part=part))
+        except PuzzleUnsolvedError:
+            return False
 
     @property
     def answers(self) -> tuple[str, str]:
