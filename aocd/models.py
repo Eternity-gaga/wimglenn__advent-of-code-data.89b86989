@@ -54,10 +54,6 @@ URL = "https://adventofcode.com/{year}/day/{day}"
 class User:
     _token2id = None
 
-    def __init__(self, token: str) -> None:
-        self.token = token
-        self._owner = "unknown.unknown.0"
-
     @classmethod
     def from_id(cls, id: str) -> User:
         users = _load_users()
