@@ -90,6 +90,9 @@ def main() -> None:
         session = None
     parser_name = getattr(args, "example_parser", None)
     if parser_name:
+        data = get_data(session=session, day=args.day, year=args.year)
+        print(data)
+    else:
         puzzle = Puzzle(year=args.year, day=args.day)
         examples = puzzle._get_examples(parser_name)
         if not examples:
@@ -110,6 +113,3 @@ def main() -> None:
             print("-" * w)
             print()
             print()
-    else:
-        data = get_data(session=session, day=args.day, year=args.year)
-        print(data)
