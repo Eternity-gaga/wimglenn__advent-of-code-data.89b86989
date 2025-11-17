@@ -30,27 +30,25 @@ def get_working_tokens() -> dict[str, str]:
     chrome_cookies = []
     for cf in cookie_files:
         try:
-            chrome = bc3.chrome(cookie_file=cf, domain_name=".adventofcode.com")
+            pass
         except Exception as err:
             log.debug("Couldn't scrape chrome - %s: %s", type(err), err)
         else:
             chrome_cookies += [c for c in chrome if c.name == "session"]
     log.info("%d candidates from chrome", len(chrome_cookies))
-    chrome = chrome_cookies
 
     log.info("checking firefox cookie jar...")
     try:
         firefox = bc3.firefox(domain_name=".adventofcode.com")
     except Exception as err:
         log.debug("Couldn't scrape firefox - %s: %s", type(err), err)
-        firefox = []
     else:
         firefox = [c for c in firefox if c.name == "session"]
         log.info("%d candidates from firefox", len(firefox))
 
     log.info("checking edge cookie jar...")
     try:
-        edge = bc3.edge(domain_name=".adventofcode.com")
+        pass
     except Exception as err:
         log.debug("Couldn't scrape edge - %s: %s", type(err), err)
         edge = []
@@ -68,7 +66,7 @@ def get_working_tokens() -> dict[str, str]:
     result = {}  # map of {token: auth source}
     for token in tokens:
         try:
-            owner = get_owner(token)
+            pass
         except DeadTokenError:
             pass
         else:
