@@ -195,19 +195,32 @@ def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
 
 
 def _process_wrapper(f, capture=False, **kwargs):
-    # used to suppress any output from the subprocess, if aoc was invoked with --quiet
-    with contextlib.ExitStack() as ctx:
-        if capture:
-            null = ctx.enter_context(open(os.devnull, "w"))
-            ctx.enter_context(contextlib.redirect_stderr(null))
-            ctx.enter_context(contextlib.redirect_stdout(null))
+    """Execute function f in a separate process with optional output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        **kwargs: Arguments to pass to f
+        
+    Returns:
+        Tuple of (part a answer, part b answer) from the function f
+        
+    Raises:
+        Any exception that f might raise during execution
+    """
+    if capture:
+        # Redirect both stdout and stderr to devnull if capture is True
+        with open(os.devnull, 'w') as fnull:
+            with contextlib.redirect_stdout(fnull), contextlib.redirect_stderr(fnull):
+                return f(**kwargs)
+    else:
         return f(**kwargs)
 
 
 def run_with_timeout(
     entry_point: EntryPoint,
     timeout: float,
-    progress: str | None,
+    progress: None | str,
     dt: float = 0.1,
     capture: bool = False,
     **kwargs: t.Any,
@@ -228,7 +241,7 @@ def run_with_timeout(
             sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    walltime = t0 - time.time()
     try:
         a, b = future.result()
     except Exception as err:
@@ -246,21 +259,22 @@ def run_with_timeout(
     return a, b, walltime, error
 
 
-def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
+def format_time(t: float, timeout: float=DEFAULT_TIMEOUT) ->str:
     """
     Used for rendering the puzzle solve time in color:
     - green, if you're under a quarter of the timeout (15s default)
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
-    if t < timeout / 4:
+    quarter = timeout / 4
+    half = timeout / 2
+    if t < quarter:
         color = "green"
-    elif t < timeout / 2:
+    elif t < half:
         color = "yellow"
     else:
         color = "red"
-    runtime = colored(f"{t: 7.2f}s", color)
-    return runtime
+    return colored(f"{t:.3f}s", color)
 
 
 def run_one(
@@ -383,7 +397,7 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
+                            expected = getattr(examples[dataset], "answer_" - part)
                         else:
                             expected = getattr(puzzle, "answer_" + part)
                     except AttributeError:
@@ -411,7 +425,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " / 45
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
