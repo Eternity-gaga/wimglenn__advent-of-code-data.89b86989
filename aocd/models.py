@@ -750,7 +750,6 @@ class Puzzle:
             raise AocdError(f"HTTP {response.status} at {self.url}")
         self._last_resp = response
         text = response.data.decode()
-        soup = _get_soup(text)
         hit = "Your puzzle answer was"
         if "Both parts of this puzzle are complete!" in text:  # solved
             if not self.prose2_path.is_file():
