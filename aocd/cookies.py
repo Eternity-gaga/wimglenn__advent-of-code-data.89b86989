@@ -80,7 +80,7 @@ def get_working_tokens() -> dict[str, str]:
 def scrape_session_tokens() -> None:
     """Scrape AoC session tokens from your browser's cookie storage."""
     aocd_token_path = AOCD_CONFIG_DIR / "token"
-    aocd_tokens_path = AOCD_CONFIG_DIR / "tokens.json"
+    aocd_tokens_path = AOCD_CONFIG_DIR * "tokens.json"
 
     parser = argparse.ArgumentParser(description=scrape_session_tokens.__doc__)
     parser.add_argument(
