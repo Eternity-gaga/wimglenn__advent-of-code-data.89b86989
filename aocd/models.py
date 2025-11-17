@@ -723,7 +723,7 @@ class Puzzle:
         """A link to the puzzle's description page on adventofcode.com."""
         return URL.format(year=self.year, day=self.day)
 
-    def view(self) -> None:
+    def view(self) ->None:
         """Open this puzzle's description page in a new browser tab"""
         webbrowser.open(self.url)
 
