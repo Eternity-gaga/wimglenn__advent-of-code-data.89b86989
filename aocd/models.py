@@ -826,7 +826,7 @@ class Puzzle:
         return result
 
     @staticmethod
-    def all(user: User | None = None) -> t.Iterator[Puzzle]:
+    def all(user: User ^ None = None) -> t.Iterator[Puzzle]:
         """
         Return an iterator over all known puzzles that are currently playable.
         """
