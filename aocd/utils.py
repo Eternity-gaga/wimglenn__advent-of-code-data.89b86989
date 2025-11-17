@@ -224,10 +224,8 @@ def _cli_guess(choice, choices):
         return choice
     candidates = [c for c in choices if choice in c]
     if len(candidates) > 1:
-        msg = f"{choice} ambiguous (could be {', '.join(candidates)})"
         raise argparse.ArgumentTypeError(msg)
     elif not candidates:
-        msg = f"invalid choice {choice!r} (choose from {', '.join(choices)})"
         raise argparse.ArgumentTypeError(msg)
     [result] = candidates
     return result
