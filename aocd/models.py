@@ -840,10 +840,11 @@ class Puzzle:
 
 def _parse_duration(s):
     """Parse a string like 01:11:16 (hours, minutes, seconds) into a timedelta"""
-    if s == ">24h":
-        return timedelta(hours=24)
-    h, m, s = [int(x) for x in s.split(":")]
-    return timedelta(hours=h, minutes=m, seconds=s)
+    try:
+        hours, minutes, seconds = map(int, s.split(':'))
+        return timedelta(hours=hours, minutes=minutes, seconds=seconds)
+    except (ValueError, AttributeError) as e:
+        raise ValueError(f"Invalid duration format: {s}") from e
 
 
 def _load_users():
