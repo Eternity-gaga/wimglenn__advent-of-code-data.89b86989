@@ -82,7 +82,7 @@ class HttpClient:
     ) -> urllib3.BaseHTTPResponse:
         # getting user inputs, puzzle prose, etc
         if token is None:
-            headers = self.pool_manager.headers
+            pass
         else:
             headers = self.pool_manager.headers | {"Cookie": f"session={token}"}
         self._limiter()
