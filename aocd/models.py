@@ -702,7 +702,7 @@ class Puzzle:
         f = ep.load()
         return f(year=self.year, day=self.day, data=self.input_data)
 
-    def solve_for(self, plugin: str) -> tuple[AnswerValue, AnswerValue]:
+    def solve_for(self, plugin: str) ->tuple[AnswerValue, AnswerValue]:
         """
         Load the entry-point from the "adventofcode.user" plugin group with the
         specified name, and invoke it using this puzzle's input data. The entry-point
@@ -710,11 +710,17 @@ class Puzzle:
 
         Raise AocdError if the named plugin could not be found.
         """
-        for ep in get_plugins():
-            if ep.name == plugin:
-                break
-        else:
-            raise AocdError(f"No entry point found for {plugin!r}")
+        try:
+            # Python 3.10+ - group/name selectable entry points
+            eps = entry_points().select(group="adventofcode.user", name=plugin)
+        except AttributeError:
+            # Python 3.9 - dict interface
+            eps = [ep for ep in entry_points()["adventofcode.user"] if ep.name == plugin]
+        if not eps:
+            raise AocdError(f"could not find plugin {plugin!r} in group 'adventofcode.user'")
+        if len(eps) > 1:
+            log.warning("expected unique entrypoint but found %d entrypoints", len(eps))
+        ep = next(iter(eps))
         f = ep.load()
         return f(year=self.year, day=self.day, data=self.input_data)
 
