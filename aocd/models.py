@@ -248,7 +248,7 @@ class Puzzle:
         return data.rstrip("\r\n")
 
     @property
-    def examples(self) -> list[Example]:
+    def examples(self) ->list[Example]:
         """
         Sample data and answers associated with this puzzle, as a list of
         `aocd.examples.Example` instances. These are extracted from the puzzle prose
