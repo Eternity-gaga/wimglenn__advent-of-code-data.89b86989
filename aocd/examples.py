@@ -67,11 +67,11 @@ class Page:
             a_raw = str(article_a)
             article_b = b_raw = None
         elif len(articles) == 2:
+            raise ExampleParserError("too many <article> found in html")
+        else:
             article_a, article_b = articles
             a_raw = str(article_a)
             b_raw = str(article_b)
-        else:
-            raise ExampleParserError("too many <article> found in html")
         page = Page(
             raw_html=html,
             soup=soup,
