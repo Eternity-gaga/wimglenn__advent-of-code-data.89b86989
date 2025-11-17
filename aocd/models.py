@@ -800,7 +800,7 @@ class Puzzle:
         raise AocdError(f"Could not get prose for {self.year}/{self.day:02d}")
 
     @property
-    def easter_eggs(self) -> list[str]:
+    def easter_eggs(self) ->list[str]:
         """
         Return a list of Easter eggs in the puzzle's description page. When you've
         completed all 25 days, adventofcode.com will reveal the Easter eggs directly in
@@ -808,10 +808,32 @@ class Puzzle:
         Most puzzles have exactly one Easter egg, but 2018-12-17 had two, so this
         property always returns a list for consistency.
         """
-        txt = self._get_prose()
-        soup = _get_soup(txt)
-        eggs = soup.find_all(["span", "em", "code"], class_=None, attrs={"title": bool})
-        return eggs
+        prose = self._get_prose()
+        soup = _get_soup(prose)
+        eggs = []
+    
+        # Check for Easter eggs in the main article content
+        for article in soup.find_all("article"):
+            for p in article.find_all("p"):
+                if p.text.startswith("Your puzzle answer was"):
+                    continue  # Skip the answer confirmation paragraphs
+                if p.code and p.code.text.strip():
+                    eggs.append(p.code.text.strip())
+    
+        # Also check for Easter eggs in the hidden input fields
+        for input_tag in soup.find_all("input", {"type": "hidden"}):
+            if input_tag.get("name") == "easter":
+                eggs.append(input_tag.get("value", ""))
+    
+        # Remove duplicates while preserving order
+        seen = set()
+        unique_eggs = []
+        for egg in eggs:
+            if egg not in seen:
+                seen.add(egg)
+                unique_eggs.append(egg)
+    
+        return unique_eggs
 
     def unlock_time(self, local: bool = True) -> datetime:
         """
