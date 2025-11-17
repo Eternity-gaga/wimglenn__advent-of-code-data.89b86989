@@ -161,37 +161,35 @@ class User:
         return results
 
 
-def default_user() -> User:
+def default_user() ->User:
     """
     Discover user's token from the environment or file, and exit with a diagnostic
     message if none can be found. This default user is used whenever a token or user id
     was otherwise unspecified.
     """
-    # export your session id as AOC_SESSION env var
-    cookie = os.getenv("AOC_SESSION")
-    if cookie:
-        return User(token=cookie)
-
-    # or chuck it in a plaintext file at ~/.config/aocd/token
+    token = os.environ.get("AOC_SESSION")
+    if token:
+        return User(token)
+    
+    path = AOCD_CONFIG_DIR / "tokens.json"
     try:
-        cookie = (AOCD_CONFIG_DIR / "token").read_text(encoding="utf-8").split()[0]
+        users = json.loads(path.read_text(encoding="utf-8"))
+        if "default" in users:
+            return User(users["default"])
     except FileNotFoundError:
         pass
-    if cookie:
-        return User(token=cookie)
-
-    msg = dedent(
-        f"""\
-        ERROR: AoC session ID is needed to get your puzzle data!
-        You can find it in your browser cookies after login.
-            1) Save the cookie into a text file {AOCD_CONFIG_DIR / "token"}, or
-            2) Export the cookie in environment variable AOC_SESSION
-
-        See https://github.com/wimglenn/advent-of-code-wim/issues/1 for more info.
-        """
-    )
-    print(colored(msg, color="red"), file=sys.stderr)
-    raise AocdError("Missing session ID")
+    
+    msg = dedent("""
+        aocd's auth token is not found.
+        Either set the AOC_SESSION environment variable,
+        or save your token in {} like this:
+            {{
+                "default": "your_token_here"
+            }}
+        You can find your token in your browser cookies.
+        See https://github.com/wimglenn/advent-of-code-data#authentication
+    """.format(path))
+    raise AocdError(msg)
 
 
 class Puzzle:
