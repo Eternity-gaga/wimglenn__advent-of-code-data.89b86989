@@ -377,7 +377,7 @@ class Puzzle:
         self._submit(value=val, part="a")
 
     @property
-    def answered_a(self) -> bool:
+    def answered_a(self) ->bool:
         """Has the first part of this puzzle been solved correctly yet?"""
         return bool(getattr(self, "answer_a", None))
 
