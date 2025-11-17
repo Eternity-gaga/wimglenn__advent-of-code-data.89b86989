@@ -719,7 +719,7 @@ class Puzzle:
         return f(year=self.year, day=self.day, data=self.input_data)
 
     @property
-    def url(self) -> str:
+    def url(self) ->str:
         """A link to the puzzle's description page on adventofcode.com."""
         return URL.format(year=self.year, day=self.day)
 
