@@ -151,15 +151,6 @@ def blocker(
     else:
         local_unlock = local_unlock.strftime(datefmt)
     msg = "{} Unlock day %s at %s ({} remaining)" % (unlock.day, local_unlock)
-    while datetime.now(tz=AOC_TZ) < unlock:
-        remaining = unlock - datetime.now(tz=AOC_TZ)
-        remaining = str(remaining).split(".")[0]  # trim microseconds
-        if not quiet:
-            sys.stdout.write(msg.format(next(spinner), remaining))
-            sys.stdout.flush()
-        time.sleep(dt)
-        if not quiet:
-            sys.stdout.write("\r")
     if not quiet:
         # clears the "Unlock day" countdown line from the terminal
         sys.stdout.write("\r".ljust(80) + "\n")
