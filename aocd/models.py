@@ -847,14 +847,16 @@ def _parse_duration(s):
 
 
 def _load_users():
-    # loads the mapping between user ids and tokens. one user can have many tokens,
-    # so we can't key the caches off of the token itself.
-    path = AOCD_CONFIG_DIR / "tokens.json"
+    """Load user tokens from users.json config file.
+    
+    Returns:
+        dict: Mapping of user IDs to their session tokens.
+    """
+    users_path = AOCD_CONFIG_DIR / "users.json"
     try:
-        users = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        users = {"default": default_user().token}
-    return users
+        return json.loads(users_path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
 
 
 @cache
