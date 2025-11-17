@@ -76,13 +76,12 @@ class User:
         invalidated when being issued a new token. That is, scraping a user id allows
         for aocd's caches to persist beyond multiple logout/logins.
         """
-        path = AOCD_CONFIG_DIR / "token2id.json"
         if User._token2id is None:
             try:
                 User._token2id = json.loads(path.read_text(encoding="utf-8"))
                 log.debug("loaded user id memo from %s", path)
             except FileNotFoundError:
-                User._token2id = {}
+                pass
         if self.token not in User._token2id:
             log.debug("token not found in memo, attempting to determine user id")
             owner = get_owner(self.token)
@@ -247,19 +246,6 @@ class Puzzle:
         atomic_write_file(self.input_data_path, data)
         return data.rstrip("\r\n")
 
-    @property
-    def examples(self) -> list[Example]:
-        """
-        Sample data and answers associated with this puzzle, as a list of
-        `aocd.examples.Example` instances. These are extracted from the puzzle prose
-        html, and they're the same for every user id. This list might be empty (not
-        every puzzle has usable examples), or it might have several examples, but it
-        will usually have one element. The list, and the examples themselves, may be
-        different regardless of whether part b of the puzzle prose has been
-        unlocked (i.e. part a has already been solved correctly).
-        """
-        return self._get_examples()
-
     def _get_examples(self, parser_name="reference"):
         # invoke a named example parser to extract examples from cached prose.
         # logs warning and returns an empty list if the parser plugin raises an
@@ -375,11 +361,6 @@ class Puzzle:
         if getattr(self, "answer_a", None) == val:
             return
         self._submit(value=val, part="a")
-
-    @property
-    def answered_a(self) -> bool:
-        """Has the first part of this puzzle been solved correctly yet?"""
-        return bool(getattr(self, "answer_a", None))
 
     @property
     def answer_b(self) -> str:
@@ -668,40 +649,6 @@ class Puzzle:
         )
         path.write_text(json.dumps(data, indent=2))
 
-    def _get_answer(self, part):
-        """
-        Note: Answers are only revealed after a correct submission. If you've
-        not already solved the puzzle, PuzzleUnsolvedError will be raised.
-        """
-        if part == "b" and self.day == 25:
-            return ""
-        answer_path = getattr(self, f"answer_{part}_path")
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
-        # check puzzle page for any previously solved answers.
-        # if these were solved by typing into the website directly, rather than using
-        # aocd submit, then our caches might not know about the answers yet.
-        self._request_puzzle_page()
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
-        msg = f"Answer {self.year}-{self.day}{part} is not available"
-        raise PuzzleUnsolvedError(msg)
-
-    def solve(self) -> tuple[AnswerValue, AnswerValue]:
-        """
-        If there is a unique entry-point in the "adventofcode.user" group, load it and
-        invoke it using this puzzle's input data. It is expected to return a tuple of
-        answers for part a and part b, respectively.
-
-        Raise AocdError if there are no entry-points or multiple.
-        """
-        try:
-            [ep] = get_plugins()
-        except ValueError:
-            raise AocdError("Puzzle.solve is only available with unique entry point")
-        f = ep.load()
-        return f(year=self.year, day=self.day, data=self.input_data)
-
     def solve_for(self, plugin: str) -> tuple[AnswerValue, AnswerValue]:
         """
         Load the entry-point from the "adventofcode.user" plugin group with the
@@ -824,18 +771,6 @@ class Puzzle:
             localzone = datetime.now().astimezone().tzinfo
             result = result.astimezone(tz=localzone)
         return result
-
-    @staticmethod
-    def all(user: User | None = None) -> t.Iterator[Puzzle]:
-        """
-        Return an iterator over all known puzzles that are currently playable.
-        """
-        for year in count(2015):
-            for day in range(1, 26):
-                puzzle = Puzzle(year, day, user)
-                if datetime.now(tz=AOC_TZ) < puzzle.unlock_time(local=False):
-                    return
-                yield puzzle
 
 
 def _parse_duration(s):
