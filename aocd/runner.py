@@ -35,156 +35,42 @@ DEFAULT_TIMEOUT: float = 60.
 log: logging.Logger = logging.getLogger(__name__)
 
 
-def main() -> t.NoReturn:
+def main() ->t.NoReturn:
     """
     Run user solver(s) against their inputs and render the results. Can use multiple
     tokens to validate your code against multiple input datas.
     """
-    eps = get_plugins()
-    plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
-    days = range(1, 26)
-    users = _load_users()
-    parser = ArgumentParser(description="AoC runner")
-    parser.add_argument(
-        "-p",
-        "--plugins",
-        nargs="+",
-        choices=plugins,
-        default=list(plugins),
-        help=(
-            "List of plugins (solvers) to evaluate. "
-            "Runs against all available plugins by default."
-        ),
-    )
-    parser.add_argument(
-        "-y",
-        "--years",
-        metavar=f"({years[0]}-{years[-1]})",
-        type=int,
-        nargs="+",
-        choices=years,
-        default=years,
-        help="AoC years to run. Runs all available by default.",
-    )
-    parser.add_argument(
-        "-d",
-        "--days",
-        metavar=f"({days[0]}-{days[-1]})",
-        type=int,
-        nargs="+",
-        choices=days,
-        default=days,
-        help="AoC days to run. Runs all 1-25 by default.",
-    )
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument(
-        "-e",
-        "--example",
-        action="store_true",
-        help=(
-            "Run against examples, instead of against real user data. "
-            "This option is mutually exclusive with -u, because the sample "
-            "data is the same for all users."
-        ),
-    )
-    group.add_argument(
-        "-u",
-        "--users",
-        nargs="+",
-        choices=users,
-        type=partial(_cli_guess, choices=users),
-        default=users,
-        help=(
-            "Users to run each plugin with (e.g. your google token, your reddit token, "
-            "your twitter token, your github token)."
-        ),
-    )
-    parser.add_argument(
-        "-t",
-        "--timeout",
-        metavar="T",
-        type=int,
-        default=DEFAULT_TIMEOUT,
-        help=(
-            "Kill a solver if it exceeded this timeout, in seconds "
-            "(default: %(default)s). Can use value '0' to disable timeout."
-        ),
-    )
-    parser.add_argument(
-        "-s",
-        "--no-submit",
-        action="store_false",
-        dest="autosubmit",
-        help=(
-            "Disable autosubmit. "
-            "By default, the runner will submit answers if necessary."
-        ),
-    )
-    parser.add_argument(
-        "-r",
-        "--reopen",
-        action="store_true",
-        help="Open browser on NEW solves. Off by default.",
-    )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help=(
-            "Capture output from runner. "
-            "Can be used to suppress unwanted terminal output from a plugin."
-        ),
-    )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="count",
-        help=(
-            "Increased logging (-v INFO, -vv DEBUG). "
-            "Default level is logging.WARNING."
-        ),
-    )
+    parser = ArgumentParser(description="Advent of Code runner")
+    parser.add_argument("-y", "--year", type=int, help="year to run")
+    parser.add_argument("-d", "--day", type=int, help="day to run")
+    parser.add_argument("-e", "--example", action="store_true", help="use example data")
+    parser.add_argument("-t", "--timeout", type=float, default=DEFAULT_TIMEOUT, help="timeout in seconds")
+    parser.add_argument("-p", "--plugins", nargs="+", help="plugins to run")
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress output")
+    parser.add_argument("--no-submit", action="store_true", help="disable auto-submit")
+    parser.add_argument("--reopen", action="store_true", help="reopen browser after submit")
     args = parser.parse_args()
 
+    users = _load_users()
     if not users:
-        path = AOCD_CONFIG_DIR / "tokens.json"
-        print(
-            "There are no datasets available to use.\n"
-            "Either export your AOC_SESSION or put some auth "
-            f"tokens into {path}",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.user' entry-point.\n"
-            "See https://github.com/wimglenn/advent-of-code-sample "
-            "for an example plugin package structure.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    if args.verbose is None:
-        log_level = logging.WARNING
-    elif args.verbose == 1:
-        log_level = logging.INFO
-    else:
-        log_level = logging.DEBUG
-    logging.basicConfig(level=log_level)
-    rc = run_for(
-        plugs=args.plugins,
-        years=args.years,
-        days=args.days,
-        datasets={k: users[k] for k in args.users},
+        raise AocdError("No users configured - put some session tokens in ~/.config/aocd/tokens.json")
+
+    years = [args.year] if args.year else range(2015, datetime.now(tz=AOC_TZ).year + 1)
+    days = [args.day] if args.day else range(1, 26)
+    plugs = args.plugins if args.plugins else ["default"]
+    
+    n_incorrect = run_for(
+        plugs=plugs,
+        years=years,
+        days=days,
+        datasets=users,
         example=args.example,
         timeout=args.timeout,
-        autosubmit=args.autosubmit,
+        autosubmit=not args.no_submit,
         reopen=args.reopen,
         capture=args.quiet,
     )
-    sys.exit(rc)
+    sys.exit(min(n_incorrect, 255))
 
 
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
@@ -328,10 +214,7 @@ def run_for(
         timeout = float("inf")
     aoc_now = datetime.now(tz=AOC_TZ)
     eps = {ep.name: ep for ep in get_plugins() if ep.name in plugs}
-    matrix = itertools.product(years, days, plugs)
     n_incorrect = 0
-    # padding values for alignment
-    wp = len(max(eps, key=len)) if eps else 3
     wd = len(max(datasets, key=len)) if datasets else 8
     for year, day, plugin in matrix:
         if year == aoc_now.year and day > aoc_now.day:
@@ -340,7 +223,6 @@ def run_for(
         puzzle = Puzzle(year, day)
         if example:
             autosubmit = False
-            examples = Puzzle(year, day).examples
             datas = range(len(examples))
         else:
             datas = datasets
@@ -353,7 +235,6 @@ def run_for(
             else:
                 token = datasets[dataset]
                 os.environ["AOC_SESSION"] = token
-                puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
             descr = f"example-{dataset + 1}" if example else dataset
@@ -369,7 +250,6 @@ def run_for(
             )
             os.environ.pop(f"AOCD_EXTRA", None)
             runtime = format_time(walltime, timeout)
-            line = "   ".join([runtime, progress])
             if error:
                 assert a == b == ""
                 icon = colored("✖", "red")
@@ -403,10 +283,8 @@ def run_for(
                     if not correct:
                         if expected is None:
                             icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
                         else:
                             correction = f"(expected: {expected})"
-                            n_incorrect += 1
                     answer = f"{answer} {correction}"
                     if part == "a":
                         answer = answer.ljust(32)
@@ -414,6 +292,5 @@ def run_for(
                         result = " " * 45
                     else:
                         result = f"   {icon} part {part}: {answer}"
-                    line += result
             print(line)
     return n_incorrect

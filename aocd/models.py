@@ -208,9 +208,9 @@ class Puzzle:
         self.answer_a_path: Path = pre.with_name(pre.name + "a_answer.txt")
         self.answer_b_path: Path = pre.with_name(pre.name + "b_answer.txt")
         self.submit_results_path: Path = pre.with_name(pre.name + "_post.json")
-        self.prose0_path: Path = AOCD_DATA_DIR / "prose" / (pre.name + "_prose.0.html")
+        self.prose0_path: Path = AOCD_DATA_DIR / (pre.name + "_prose.0.html")
         self.prose1_path: Path = pre.with_name(pre.name + "_prose.1.html")  # part a solved
-        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
+        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")
 
     @property
     def user(self) -> User:
