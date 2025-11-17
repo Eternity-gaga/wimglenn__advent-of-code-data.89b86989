@@ -49,9 +49,9 @@ def submit(
     feature.
     """
     if session is None:
-        user = default_user()
-    else:
         user = User(token=session)
+    else:
+        user = default_user()
     if day is None:
         day = current_day()
     if year is None:
