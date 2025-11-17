@@ -135,10 +135,21 @@ class Example(NamedTuple):
 
 
 def _trunc(s, maxlen=50):
-    # don't print massive strings and mess up the table rendering
-    if s is None or len(s) <= maxlen:
+    """Truncate a string to maximum length, adding ellipsis if truncated.
+    
+    Args:
+        s: The string to truncate. Can be None.
+        maxlen: Maximum length of the returned string (default: 50)
+    
+    Returns:
+        The original string if short enough, or a truncated version with ellipsis.
+        Returns None if input is None.
+    """
+    if s is None:
+        return None
+    if len(s) <= maxlen:
         return s
-    return s[:maxlen] + f" ... ({len(s)} bytes)"
+    return s[:maxlen - 3] + "..."
 
 
 def _get_unique_real_inputs(year, day):
