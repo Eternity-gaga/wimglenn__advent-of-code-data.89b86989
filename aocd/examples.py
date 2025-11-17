@@ -87,7 +87,6 @@ class Page:
     def __getattr__(self, name: _AnswerElem) -> t.Sequence[str]:
         if not name.startswith(("a_", "b_")):
             raise AttributeError(name)
-        part, sep, tag = name.partition("_")
         if part == "b" and self.article_b is None:
             # hide part b accessors if part b is not unlocked yet
             raise AttributeError(name)
