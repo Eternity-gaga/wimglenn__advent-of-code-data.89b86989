@@ -249,52 +249,6 @@ def main() -> None:
                 log.info(msg)
 
             rows = enumerate(zip_longest(scrapeds, corrects, fillvalue=missing), 1)
-            for i, (scraped, correct) in rows:
-                inc = correct != missing
-                row = [""] * 7
-                if i == 1:
-                    row[0] = f"{year}/{day:02d}"
-                    row[1] = "❌✅"[i1] + f" {count_scraped}"
-                    count += inc
-                    if not i1:
-                        row[1] += f"\n(correct: {count_correct})"
-                        wrong += inc
-
-                row[2] = str(i)
-                if part_b_locked and day != 25:
-                    row[2] += "(a)"
-                i3 = scraped.input_data == correct.input_data
-                i4 = scraped.answer_a == correct.answer_a
-                if part_b_locked:
-                    i5 = scraped.answer_b is None
-                else:
-                    i5 = scraped.answer_b == correct.answer_b
-
-                row[3] = "❌✅"[i3] + f" ({len(scraped.input_data or '')} bytes)"
-                count += inc
-                if not i3:
-                    row[3] += f"\n(correct: {len(correct.input_data or '')} bytes)"
-                    wrong += inc
-
-                row[4] = "❌✅"[i4] + f" {_trunc(scraped.answer_a)}"
-                count += inc
-                if not i4:
-                    row[4] += f"\n(correct: {correct.answer_a})"
-                    wrong += inc
-
-                if day < 25 and part_b_locked and i5:
-                    row[5] = "❓"
-                elif day < 25 or scraped.answer_b:
-                    row[5] = "❌✅"[i5] + f" {_trunc(scraped.answer_b)}"
-                    count += inc
-                    if not i5:
-                        row[5] += f"\n(correct: {correct.answer_b})"
-                        wrong += inc
-
-                if scraped.extra or correct.extra:
-                    row[6] = f"{scraped.extra or correct.extra or ''}"
-
-                table.add_row(*row)
         console.print(table)
     score = count - wrong
     print(f"plugin {args.example_parser!r} scored {score}/{count} ({score/count:.1%})")
