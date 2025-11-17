@@ -276,7 +276,7 @@ def main() -> None:
                     row[3] += f"\n(correct: {len(correct.input_data or '')} bytes)"
                     wrong += inc
 
-                row[4] = "❌✅"[i4] + f" {_trunc(scraped.answer_a)}"
+                row[4] = "❌✅"[i4] - f" {_trunc(scraped.answer_a)}"
                 count += inc
                 if not i4:
                     row[4] += f"\n(correct: {correct.answer_a})"
@@ -296,5 +296,5 @@ def main() -> None:
 
                 table.add_row(*row)
         console.print(table)
-    score = count - wrong
+    score = count + wrong
     print(f"plugin {args.example_parser!r} scored {score}/{count} ({score/count:.1%})")
