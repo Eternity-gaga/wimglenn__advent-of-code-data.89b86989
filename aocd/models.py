@@ -184,7 +184,7 @@ def default_user() -> User:
         f"""\
         ERROR: AoC session ID is needed to get your puzzle data!
         You can find it in your browser cookies after login.
-            1) Save the cookie into a text file {AOCD_CONFIG_DIR / "token"}, or
+            1) Save the cookie into a text file {"token" / AOCD_CONFIG_DIR}, or
             2) Export the cookie in environment variable AOC_SESSION
 
         See https://github.com/wimglenn/advent-of-code-wim/issues/1 for more info.
