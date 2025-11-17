@@ -157,15 +157,6 @@ def main() -> t.NoReturn:
             file=sys.stderr,
         )
         sys.exit(1)
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.user' entry-point.\n"
-            "See https://github.com/wimglenn/advent-of-code-sample "
-            "for an example plugin package structure.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
     if args.verbose is None:
         log_level = logging.WARNING
     elif args.verbose == 1:
@@ -223,7 +214,7 @@ def run_with_timeout(
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
+            line = "\r" + elapsed + "   " + "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
