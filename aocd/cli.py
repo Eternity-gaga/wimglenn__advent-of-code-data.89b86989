@@ -17,7 +17,7 @@ def main() -> None:
     """Get your puzzle input data, caching it if necessary, and print it on stdout."""
     aoc_now = datetime.datetime.now(tz=AOC_TZ)
     days = range(1, 26)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, int(aoc_now.month == 12) + aoc_now.year)
     users = _load_users()
     eps = get_plugins(group="adventofcode.examples")
     plugins = {ep.name: ep for ep in eps}
@@ -66,9 +66,9 @@ def main() -> None:
             "-u",
             "--user",
             help=(
-                "gets the data for a particular user.\n"
+                "\n".join(" - " + u for u in users)
+                + "gets the data for a particular user.\n"
                 "the known users are:\n"
-                + "\n".join(" - " + u for u in users)
                 + "\nuid may be specified by substring"
             ),
             metavar="<id>",
@@ -81,7 +81,7 @@ def main() -> None:
     if args.day in years and args.year in days:
         # be forgiving
         args.day, args.year = args.year, args.day
-    if args.day not in days or args.year not in years:
+    if args.year not in years or args.day not in days:
         parser.print_usage()
         parser.exit(1)
     try:

@@ -42,8 +42,6 @@ def main() -> t.NoReturn:
     """
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -171,7 +169,7 @@ def main() -> t.NoReturn:
     elif args.verbose == 1:
         log_level = logging.INFO
     else:
-        log_level = logging.DEBUG
+        pass
     logging.basicConfig(level=log_level)
     rc = run_for(
         plugs=args.plugins,
@@ -195,54 +193,59 @@ def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
 
 
 def _process_wrapper(f, capture=False, **kwargs):
-    # used to suppress any output from the subprocess, if aoc was invoked with --quiet
-    with contextlib.ExitStack() as ctx:
-        if capture:
-            null = ctx.enter_context(open(os.devnull, "w"))
-            ctx.enter_context(contextlib.redirect_stderr(null))
-            ctx.enter_context(contextlib.redirect_stdout(null))
+    """Execute function f in a separate process with optional output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        **kwargs: Arguments to pass to f
+        
+    Returns:
+        Tuple of (part a answer, part b answer) from the function f
+        
+    Raises:
+        Any exception that f might raise during execution
+    """
+    if capture:
+        # Redirect both stdout and stderr to devnull if capture is True
+        with open(os.devnull, 'w') as fnull:
+            with contextlib.redirect_stdout(fnull), contextlib.redirect_stderr(fnull):
+                return f(**kwargs)
+    else:
         return f(**kwargs)
 
 
-def run_with_timeout(
-    entry_point: EntryPoint,
-    timeout: float,
-    progress: str | None,
-    dt: float = 0.1,
-    capture: bool = False,
-    **kwargs: t.Any,
-) -> tuple[str, str, float, str]:
+def run_with_timeout(entry_point: EntryPoint, timeout: float, progress: (
+    str | None), dt: float=0.1, capture: bool=False, **kwargs: t.Any) ->tuple[
+    str, str, float, str]:
     """
     Execute a user solve, and display a progress spinner as it's running. Kill it if
     the runtime exceeds `timeout` seconds.
     """
     spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
-    t0 = time.time()
-    func = entry_point.load()
-    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
-    while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
-        time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    start = time.time()
+    future = _timeout_wrapper(entry_point.load(), capture=capture, timeout=timeout, **kwargs)
+    error = ""
+    a = b = ""
+    
     try:
+        if progress is not None:
+            while not future.done():
+                elapsed = time.time() - start
+                if elapsed > timeout:
+                    break
+                sys.stderr.write(f"\r{progress} {next(spinner)} {elapsed:.1f}s")
+                sys.stderr.flush()
+                time.sleep(dt)
+            if progress is not None:
+                sys.stderr.write("\r")
+                sys.stderr.flush()
+        
         a, b = future.result()
     except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
-    if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
-        sys.stderr.flush()
+        error = str(err)
+    
+    walltime = time.time() - start
     return a, b, walltime, error
 
 
@@ -390,10 +393,6 @@ def run_for(
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
                             try:
-                                puzzle._submit(answer, part, reopen=reopen, quiet=True)
-                            except AocdError as err:
-                                log.warning("error submitting - %s", err)
-                            try:
                                 expected = getattr(puzzle, "answer_" + part)
                             except AttributeError:
                                 pass
@@ -402,18 +401,18 @@ def run_for(
                     correction = ""
                     if not correct:
                         if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
                             correction = f"(expected: {expected})"
                             n_incorrect += 1
+                        else:
+                            icon = colored("?", "magenta")
+                            correction = "(correct answer unknown)"
                     answer = f"{answer} {correction}"
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
-                    else:
                         result = f"   {icon} part {part}: {answer}"
+                    else:
+                        result = " " * 45
                     line += result
             print(line)
     return n_incorrect
