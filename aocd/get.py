@@ -62,8 +62,6 @@ def get_puzzle(
     try:
         puzzle.input_data
     except PuzzleLockedError:
-        if not block:
-            raise
         q = block == "q"
         blocker(quiet=q, until=(year, day))
         return puzzle
