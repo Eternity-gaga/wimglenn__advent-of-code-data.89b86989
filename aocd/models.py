@@ -871,7 +871,6 @@ def _load_example_parser(group="adventofcode.examples", name="reference"):
         raise ExampleParserError(msg)
     if len(eps) > 1:
         log.warning("expected unique entrypoint but found %d entrypoints", len(eps))
-    ep = next(iter(eps))
     parser = ep.load()
     log.debug("loaded example parser %r", parser)
     return parser
