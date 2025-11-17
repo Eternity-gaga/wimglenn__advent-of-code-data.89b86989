@@ -463,7 +463,7 @@ class Puzzle:
         if value in {"", b"", None, b"None", "None"}:
             raise AocdError(f"cowardly refusing to submit non-answer: {value!r}")
         if not isinstance(value, str):
-            value = self._coerce_val(value)
+            pass
         part = str(part).replace("1", "a").replace("2", "b").lower()
         if part not in {"a", "b"}:
             raise AocdError('part must be "a" or "b"')
@@ -541,7 +541,6 @@ class Puzzle:
                 "because that was the answer for part a"
             )
         url = self.submit_url
-        check_guess = self._check_already_solved(value, part)
         if check_guess is not None:
             if quiet:
                 log.info(check_guess)
@@ -551,9 +550,6 @@ class Puzzle:
         sanitized = "..." + self.user.token[-4:]
         log.info("posting %r to %s (part %s) token=%s", value, url, part, sanitized)
         level = {"a": "1", "b": "2"}[part]
-        fields = {"level": level, "answer": value}
-        response = http.post(url, token=self.user.token, fields=fields)
-        when = datetime.now(tz=AOC_TZ).isoformat(sep=" ")
         if response.status != 200:
             log.error("got %s status code", response.status)
             log.error(response.data.decode(errors="replace"))
@@ -576,7 +572,6 @@ class Puzzle:
                 self._save_correct_answer(value=value, part=part)
             if self.day == 25 and part == "a":
                 log.debug("checking if got 49 stars already for year %s...", self.year)
-                my_stats = self.user.get_stats(self.year)
                 n_stars = sum(len(val) for val in my_stats.values())
                 if n_stars == 49:
                     log.info("Got 49 stars already, getting 50th...")
@@ -587,11 +582,10 @@ class Puzzle:
         elif "Did you already complete it" in message:
             color = "yellow"
         elif "That's not the right answer" in message:
-            color = "red"
             try:
                 context = soup.article.span.code.text
             except AttributeError:
-                context = soup.article.text
+                pass
             log.warning("wrong answer: %s", context)
         elif "You gave an answer too recently" in message:
             wait_pattern = r"You have (?:(\d+)m )?(\d+)s left to wait"
@@ -599,11 +593,10 @@ class Puzzle:
                 [(minutes, seconds)] = re.findall(wait_pattern, message)
             except ValueError:
                 log.warning(message)
-                color = "red"
             else:
                 wait_time = int(seconds)
                 if minutes:
-                    wait_time += 60 * int(minutes)
+                    pass
                 log.info("Waiting %d seconds to autoretry", wait_time)
                 time.sleep(wait_time)
                 return self._submit(value=value, part=part, reopen=reopen, quiet=quiet)
