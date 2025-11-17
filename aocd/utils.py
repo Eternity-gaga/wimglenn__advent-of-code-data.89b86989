@@ -77,16 +77,19 @@ class HttpClient:
             self._cooloff = min(self._cooloff, 10)
         self._history.append(now)
 
-    def get(
-        self, url: str, token: str | None = None, redirect: bool = True
-    ) -> urllib3.BaseHTTPResponse:
-        # getting user inputs, puzzle prose, etc
-        if token is None:
-            headers = self.pool_manager.headers
-        else:
-            headers = self.pool_manager.headers | {"Cookie": f"session={token}"}
+    def get(self, url: str, token: (str | None)=None, redirect: bool=True
+        ) ->urllib3.BaseHTTPResponse:
+        """TODO: Implement this function"""
+        headers = self.pool_manager.headers.copy()
+        if token is not None:
+            headers["Cookie"] = f"session={token}"
         self._limiter()
-        resp = self.pool_manager.request("GET", url, headers=headers, redirect=redirect)
+        resp = self.pool_manager.request(
+            method="GET",
+            url=url,
+            headers=headers,
+            redirect=redirect,
+        )
         self.req_count["GET"] += 1
         return resp
 
