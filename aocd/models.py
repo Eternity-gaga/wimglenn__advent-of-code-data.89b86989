@@ -218,34 +218,32 @@ class Puzzle:
         return self._user
 
     @property
-    def input_data(self) -> str:
+    def input_data(self) ->str:
         """
         This puzzle's input data, specific to puzzle.user. It will usually be retrieved
         from caches, but if this is the first time it was accessed it will be requested
         from the server and then cached. Note that your puzzle inputs are associated
         with your user id, and will never change, they're safe to cache indefinitely.
         """
-        try:
-            # use previously received data, if any existing
-            data = self.input_data_path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            log.debug("input_data cache miss %s", self.input_data_path)
-        else:
+        if self.input_data_path.is_file():
             log.debug("input_data cache hit %s", self.input_data_path)
-            return data.rstrip("\r\n")
-        sanitized = "..." + self.user.token[-4:]
-        log.info("getting data year=%s day=%s token=%s", self.year, self.day, sanitized)
+            return self.input_data_path.read_text(encoding="utf-8")
+    
+        log.debug("input_data cache miss year=%d day=%d", self.year, self.day)
         response = http.get(self.input_data_url, token=self.user.token)
-        if response.status >= 400:
-            if response.status == 404:
-                raise PuzzleLockedError(f"{self.year}/{self.day:02d} not available yet")
-            log.error("got %s status code token=%s", response.status, sanitized)
+        if response.status != 200:
+            log.error("got %s status code", response.status)
             log.error(response.data.decode(errors="replace"))
             raise AocdError(f"HTTP {response.status} at {self.input_data_url}")
-        data = response.data.decode()
-        log.info("saving the puzzle input token=%s", sanitized)
-        atomic_write_file(self.input_data_path, data)
-        return data.rstrip("\r\n")
+    
+        data = response.data.decode("utf-8")
+        if not data.strip():
+            raise AocdError(f"Empty input data received from {self.input_data_url}")
+    
+        _ensure_intermediate_dirs(self.input_data_path)
+        self.input_data_path.write_text(data, encoding="utf-8")
+        log.info("saved input data for %d/%02d", self.year, self.day)
+        return data
 
     @property
     def examples(self) -> list[Example]:
