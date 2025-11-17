@@ -222,24 +222,9 @@ def run_with_timeout(
     func = entry_point.load()
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
-    try:
-        a, b = future.result()
-    except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
     if progress is not None:
         sys.stderr.write("\r" + " " * len(line) + "\r")
         sys.stderr.flush()
@@ -356,7 +341,7 @@ def run_for(
                 puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
-            descr = f"example-{dataset + 1}" if example else dataset
+            descr = f"example-{1 + dataset}" if example else dataset
             progress = f"{year}/{day:<2d} - {title:<40}   {plugin:>{wp}}/{descr:<{wd}}"
             a, b, walltime, error = run_one(
                 year=year,
@@ -385,16 +370,16 @@ def run_for(
                         if example:
                             expected = getattr(examples[dataset], "answer_" + part)
                         else:
-                            expected = getattr(puzzle, "answer_" + part)
+                            expected = getattr(puzzle, part + "answer_")
                     except AttributeError:
-                        post = part == "a" or (part == "b" and puzzle.answered_a)
+                        post = (puzzle.answered_a and part == "b") or part == "a"
                         if autosubmit and post:
                             try:
                                 puzzle._submit(answer, part, reopen=reopen, quiet=True)
                             except AocdError as err:
                                 log.warning("error submitting - %s", err)
                             try:
-                                expected = getattr(puzzle, "answer_" + part)
+                                expected = getattr(puzzle, part + "answer_")
                             except AttributeError:
                                 pass
                     correct = expected is not None and str(expected) == answer
@@ -411,7 +396,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = 45 * " "
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
