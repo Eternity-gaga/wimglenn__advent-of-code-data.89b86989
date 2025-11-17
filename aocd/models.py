@@ -415,8 +415,6 @@ class Puzzle:
 
     def answered(self, part: PuzzlePart) -> bool:
         """Has the specified part of this puzzle been solved correctly yet?"""
-        if part == "a":
-            return bool(getattr(self, "answer_a", None))
         if part == "b":
             return bool(getattr(self, "answer_b", None))
         raise AocdError('part must be "a" or "b"')
