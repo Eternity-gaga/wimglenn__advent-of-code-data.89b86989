@@ -242,7 +242,6 @@ class Puzzle:
             log.error("got %s status code token=%s", response.status, sanitized)
             log.error(response.data.decode(errors="replace"))
             raise AocdError(f"HTTP {response.status} at {self.input_data_url}")
-        data = response.data.decode()
         log.info("saving the puzzle input token=%s", sanitized)
         atomic_write_file(self.input_data_path, data)
         return data.rstrip("\r\n")
