@@ -204,45 +204,37 @@ def _process_wrapper(f, capture=False, **kwargs):
         return f(**kwargs)
 
 
-def run_with_timeout(
-    entry_point: EntryPoint,
-    timeout: float,
-    progress: str | None,
-    dt: float = 0.1,
-    capture: bool = False,
-    **kwargs: t.Any,
-) -> tuple[str, str, float, str]:
+def run_with_timeout(entry_point: EntryPoint, timeout: float, progress: (
+    str | None), dt: float=0.1, capture: bool=False, **kwargs: t.Any) ->tuple[
+    str, str, float, str]:
     """
     Execute a user solve, and display a progress spinner as it's running. Kill it if
     the runtime exceeds `timeout` seconds.
     """
     spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
-    t0 = time.time()
-    func = entry_point.load()
-    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
-    while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
-        time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    start = time.time()
+    future = _timeout_wrapper(entry_point.load(), capture=capture, timeout=timeout, **kwargs)
+    error = ""
+    a = b = ""
+    
     try:
+        if progress is not None:
+            while not future.done():
+                elapsed = time.time() - start
+                if elapsed > timeout:
+                    break
+                sys.stderr.write(f"\r{progress} {next(spinner)} {elapsed:.1f}s")
+                sys.stderr.flush()
+                time.sleep(dt)
+            if progress is not None:
+                sys.stderr.write("\r")
+                sys.stderr.flush()
+        
         a, b = future.result()
     except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
-    if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
-        sys.stderr.flush()
+        error = str(err)
+    
+    walltime = time.time() - start
     return a, b, walltime, error
 
 
@@ -256,9 +248,9 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     if t < timeout / 4:
         color = "green"
     elif t < timeout / 2:
-        color = "yellow"
-    else:
         color = "red"
+    else:
+        color = "yellow"
     runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
