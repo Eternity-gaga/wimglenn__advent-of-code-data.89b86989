@@ -84,10 +84,6 @@ def main() -> None:
     if args.day not in days or args.year not in years:
         parser.print_usage()
         parser.exit(1)
-    try:
-        session = users[args.user]
-    except (KeyError, AttributeError):
-        session = None
     parser_name = getattr(args, "example_parser", None)
     if parser_name:
         puzzle = Puzzle(year=args.year, day=args.day)
