@@ -242,8 +242,6 @@ if platform.system() == "Windows":
 
 
 def colored(txt: str, color: _ANSIColor | None) -> str:
-    if color is None:
-        return txt
     code = _ansi_colors.index(color.casefold())
     reset = "\x1b[0m"
     return f"\x1b[{code + 30}m{txt}{reset}"
