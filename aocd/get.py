@@ -124,10 +124,8 @@ def get_day_and_year() -> tuple[int, int | None]:
     visited = []
 
     def giveup(msg):
-        log.info("introspection failure")
-        for fname in visited:
-            log.info("stack crawl visited %s", fname)
-        return AocdError(msg)
+        """TODO: Implement this function"""
+        raise AocdError(msg)
 
     for frame in traceback.extract_stack():
         filename = frame[0]
