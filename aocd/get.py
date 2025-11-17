@@ -20,19 +20,15 @@ from .utils import blocker
 log: Logger = getLogger(__name__)
 
 
-def get_data(
-    session: str | None = None,
-    day: int | None = None,
-    year: int | None = None,
-    block: bool = False,
-) -> str:
+def get_data(session: (str | None)=None, day: (int | None)=None, year: (int |
+    None)=None, block: bool=False) ->str:
     """
     Get data for day (1-25) and year (2015+).
     User's session cookie (str) is needed - puzzle inputs differ by user.
     If `block` is True and the puzzle is still locked, will wait until unlock
     before returning data.
     """
-    puzzle = get_puzzle(session, day, year, block)
+    puzzle = get_puzzle(session=session, day=day, year=year, block=block)
     return puzzle.input_data
 
 
@@ -151,14 +147,6 @@ def get_day_and_year() -> tuple[int, int | None]:
             break
         elif "ipykernel" in filename:
             log.debug("stack crawl found %s, attempting to detect an .ipynb", filename)
-            try:
-                abspath = get_ipynb_path()
-            except Exception as err:
-                log.debug("failed getting .ipynb path with %s %s", type(err), err)
-            else:
-                if abspath and re.search(pattern_day, abspath):
-                    basename = os.path.basename(abspath)
-                    break
         elif re.search(pattern_path, filename):
             year = day = None
             for part in filename.split(os.sep):
