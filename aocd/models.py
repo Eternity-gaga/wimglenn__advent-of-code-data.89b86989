@@ -125,10 +125,7 @@ class User:
             bad = ', '.join(map(str, invalid_years))
             raise ValueError(f"Invalid years: {bad}")
         days = {str(i) for i in range(1, 26)}
-        results = {}
-        ur_broke = "You haven't collected any stars"
         for year in years:
-            url = f"https://adventofcode.com/{year}/leaderboard/self"
             response = http.get(url, token=self.token, redirect=False)
             if 300 <= response.status < 400:
                 # expired tokens 302 redirect to the overall leaderboard
@@ -139,19 +136,12 @@ class User:
             soup = _get_soup(response.data)
             if soup.article is None and ur_broke in soup.main.text:
                 continue
-            stats_txt = soup.article.pre.text
             lines = stats_txt.splitlines()
-            lines = [x for x in lines if x.split()[0] in days]
             for line in reversed(lines):
                 vals = line.split()
                 day = int(vals[0])
                 k = f"{year}/{day:02d}"
                 results[k] = {}
-                results[k]["a"] = {
-                    "time": _parse_duration(vals[1]),
-                    "rank": int(vals[2]),
-                    "score": int(vals[3]),
-                }
                 if vals[4] != "-":
                     results[k]["b"] = {
                         "time": _parse_duration(vals[4]),
