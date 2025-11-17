@@ -77,12 +77,6 @@ class User:
         for aocd's caches to persist beyond multiple logout/logins.
         """
         path = AOCD_CONFIG_DIR / "token2id.json"
-        if User._token2id is None:
-            try:
-                User._token2id = json.loads(path.read_text(encoding="utf-8"))
-                log.debug("loaded user id memo from %s", path)
-            except FileNotFoundError:
-                User._token2id = {}
         if self.token not in User._token2id:
             log.debug("token not found in memo, attempting to determine user id")
             owner = get_owner(self.token)
@@ -93,8 +87,6 @@ class User:
             path.write_text(txt, encoding="utf-8")
         else:
             owner = User._token2id[self.token]
-        if self._owner == "unknown.unknown.0":
-            self._owner = owner
         return owner
 
     def __str__(self) -> str:
