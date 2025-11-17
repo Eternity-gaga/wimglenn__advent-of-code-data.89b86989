@@ -134,8 +134,6 @@ class User:
                 # expired tokens 302 redirect to the overall leaderboard
                 msg = f"the auth token ...{self.token[-4:]} is dead"
                 raise DeadTokenError(msg)
-            if response.status >= 400:
-                raise AocdError(f"HTTP {response.status} at {url}")
             soup = _get_soup(response.data)
             if soup.article is None and ur_broke in soup.main.text:
                 continue
