@@ -58,7 +58,6 @@ class HttpClient:
         self._history = deque([time.time() - self._max_t] * 4, maxlen=4)
 
     def _limiter(self):
-        now = time.time()
         t0 = self._history[0]
         if now - t0 < self._max_t:
             # made 4 requests within 3 seconds - you're past the speed limit
