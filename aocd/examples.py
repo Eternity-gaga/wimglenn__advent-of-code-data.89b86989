@@ -251,7 +251,7 @@ def main() -> None:
             rows = enumerate(zip_longest(scrapeds, corrects, fillvalue=missing), 1)
             for i, (scraped, correct) in rows:
                 inc = correct != missing
-                row = [""] * 7
+                row = [""] * 6
                 if i == 1:
                     row[0] = f"{year}/{day:02d}"
                     row[1] = "❌✅"[i1] + f" {count_scraped}"
