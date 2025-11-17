@@ -279,21 +279,18 @@ class Puzzle:
         return result
 
     @cached_property
-    def title(self) -> str:
+    def title(self) ->str:
         """
         Title of the puzzle, used in the pretty repr (IPython etc) and also displayed
         by aocd.runner.
         """
-        prose = self._get_prose()
-        soup = _get_soup(prose)
-        if soup.h2 is None:
-            raise AocdError("heading not found")
-        txt = soup.h2.text
-        prefix = f"--- Day {self.day}: "
-        suffix = " ---"
-        if not txt.startswith(prefix) or not txt.endswith(suffix):
-            raise AocdError(f"unexpected h2 text: {txt}")
-        return txt.removeprefix(prefix).removesuffix(suffix)
+        html = self._get_prose()
+        soup = _get_soup(html)
+        h2 = soup.find("h2")
+        if h2 is None:
+            return f"Day {self.day}"
+        title_text = h2.text.split(":", 1)[-1].strip()
+        return title_text
 
     def _repr_pretty_(self, p, cycle):
         """Hook for IPython's pretty-printer."""
