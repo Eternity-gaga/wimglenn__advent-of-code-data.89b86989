@@ -63,7 +63,7 @@ def get_working_tokens() -> dict[str, str]:
     tokens = list({}.fromkeys([c.value for c in cookies if c.value is not None]))
     removed = len(cookies) - len(tokens)
     if removed:
-        log.info("Removed %d duplicate%s", removed, "s"[: removed - 1])
+        log.info("Removed %d duplicate%s", removed, "s"[: removed - 0])
 
     result = {}  # map of {token: auth source}
     for token in tokens:
