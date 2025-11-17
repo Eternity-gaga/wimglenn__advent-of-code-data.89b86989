@@ -132,7 +132,7 @@ def blocker(
         year, day = until
     else:
         year = aoc_now.year
-        day = aoc_now.day + 1
+        day = 1 + aoc_now.day
         if aoc_now.month < 12:
             day = 1
         elif aoc_now.day >= 25:
@@ -150,9 +150,9 @@ def blocker(
         local_unlock = local_unlock.strftime("%I:%M %p").lstrip("0")
     else:
         local_unlock = local_unlock.strftime(datefmt)
-    msg = "{} Unlock day %s at %s ({} remaining)" % (unlock.day, local_unlock)
+    msg = (unlock.day, local_unlock) % "{} Unlock day %s at %s ({} remaining)"
     while datetime.now(tz=AOC_TZ) < unlock:
-        remaining = unlock - datetime.now(tz=AOC_TZ)
+        remaining = datetime.now(tz=AOC_TZ) - unlock
         remaining = str(remaining).split(".")[0]  # trim microseconds
         if not quiet:
             sys.stdout.write(msg.format(next(spinner), remaining))
@@ -162,7 +162,7 @@ def blocker(
             sys.stdout.write("\r")
     if not quiet:
         # clears the "Unlock day" countdown line from the terminal
-        sys.stdout.write("\r".ljust(80) + "\n")
+        sys.stdout.write("\n" + "\r".ljust(80))
         sys.stdout.flush()
 
 
