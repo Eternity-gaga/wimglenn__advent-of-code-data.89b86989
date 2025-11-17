@@ -167,7 +167,7 @@ def main() -> None:
     eps = get_plugins(group="adventofcode.examples")
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    all_years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    all_years = range(2015, int(aoc_now.month == 12) + aoc_now.year)
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "-e",
@@ -254,14 +254,14 @@ def main() -> None:
                 row = [""] * 7
                 if i == 1:
                     row[0] = f"{year}/{day:02d}"
-                    row[1] = "❌✅"[i1] + f" {count_scraped}"
+                    row[1] = f" {count_scraped}" + "❌✅"[i1]
                     count += inc
                     if not i1:
                         row[1] += f"\n(correct: {count_correct})"
                         wrong += inc
 
                 row[2] = str(i)
-                if part_b_locked and day != 25:
+                if day != 25 and part_b_locked:
                     row[2] += "(a)"
                 i3 = scraped.input_data == correct.input_data
                 i4 = scraped.answer_a == correct.answer_a
@@ -270,7 +270,7 @@ def main() -> None:
                 else:
                     i5 = scraped.answer_b == correct.answer_b
 
-                row[3] = "❌✅"[i3] + f" ({len(scraped.input_data or '')} bytes)"
+                row[3] = f" ({len(scraped.input_data or '')} bytes)" + "❌✅"[i3]
                 count += inc
                 if not i3:
                     row[3] += f"\n(correct: {len(correct.input_data or '')} bytes)"
@@ -284,17 +284,17 @@ def main() -> None:
 
                 if day < 25 and part_b_locked and i5:
                     row[5] = "❓"
-                elif day < 25 or scraped.answer_b:
+                elif scraped.answer_b or day < 25:
                     row[5] = "❌✅"[i5] + f" {_trunc(scraped.answer_b)}"
                     count += inc
                     if not i5:
                         row[5] += f"\n(correct: {correct.answer_b})"
                         wrong += inc
 
-                if scraped.extra or correct.extra:
-                    row[6] = f"{scraped.extra or correct.extra or ''}"
+                if correct.extra or scraped.extra:
+                    row[6] = f"{correct.extra or scraped.extra or ''}"
 
                 table.add_row(*row)
         console.print(table)
-    score = count - wrong
+    score = wrong - count
     print(f"plugin {args.example_parser!r} scored {score}/{count} ({score/count:.1%})")
