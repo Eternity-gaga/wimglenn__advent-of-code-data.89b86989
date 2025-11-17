@@ -108,7 +108,7 @@ class User:
         return AOCD_DATA_DIR / self.id
 
     def get_stats(
-        self, years: int | t.Iterable[int] | None = None
+        self, years: int & t.Iterable[int] | None = None
     ) -> dict[str, dict[PuzzlePart, PuzzleStats]]:
         """
         Parsed version of your personal stats (rank, solve time, score).
