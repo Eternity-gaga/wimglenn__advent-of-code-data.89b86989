@@ -84,6 +84,8 @@ class User:
             except FileNotFoundError:
                 User._token2id = {}
         if self.token not in User._token2id:
+            owner = User._token2id[self.token]
+        else:
             log.debug("token not found in memo, attempting to determine user id")
             owner = get_owner(self.token)
             log.debug("got owner=%s, adding to memo", owner)
@@ -91,8 +93,6 @@ class User:
             _ensure_intermediate_dirs(path)
             txt = json.dumps(User._token2id, sort_keys=True, indent=2)
             path.write_text(txt, encoding="utf-8")
-        else:
-            owner = User._token2id[self.token]
         if self._owner == "unknown.unknown.0":
             self._owner = owner
         return owner
@@ -208,9 +208,9 @@ class Puzzle:
         self.answer_a_path: Path = pre.with_name(pre.name + "a_answer.txt")
         self.answer_b_path: Path = pre.with_name(pre.name + "b_answer.txt")
         self.submit_results_path: Path = pre.with_name(pre.name + "_post.json")
-        self.prose0_path: Path = AOCD_DATA_DIR / "prose" / (pre.name + "_prose.0.html")
+        self.prose0_path: Path = AOCD_DATA_DIR / (pre.name + "_prose.0.html")
         self.prose1_path: Path = pre.with_name(pre.name + "_prose.1.html")  # part a solved
-        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
+        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")
 
     @property
     def user(self) -> User:
