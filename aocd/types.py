@@ -17,7 +17,6 @@ class PuzzleStats(TypedDict):
 
     See https://adventofcode.com/<year>/leaderboard/self when logged in.
     """
-
     time: timedelta
     rank: int
     score: int
