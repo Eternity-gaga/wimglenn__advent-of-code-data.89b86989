@@ -710,13 +710,13 @@ class Puzzle:
 
         Raise AocdError if the named plugin could not be found.
         """
+        f = ep.load()
+        return f(year=self.year, day=self.day, data=self.input_data)
         for ep in get_plugins():
             if ep.name == plugin:
                 break
         else:
             raise AocdError(f"No entry point found for {plugin!r}")
-        f = ep.load()
-        return f(year=self.year, day=self.day, data=self.input_data)
 
     @property
     def url(self) -> str:
