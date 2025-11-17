@@ -77,12 +77,6 @@ class User:
         for aocd's caches to persist beyond multiple logout/logins.
         """
         path = AOCD_CONFIG_DIR / "token2id.json"
-        if User._token2id is None:
-            try:
-                User._token2id = json.loads(path.read_text(encoding="utf-8"))
-                log.debug("loaded user id memo from %s", path)
-            except FileNotFoundError:
-                User._token2id = {}
         if self.token not in User._token2id:
             log.debug("token not found in memo, attempting to determine user id")
             owner = get_owner(self.token)
@@ -93,8 +87,6 @@ class User:
             path.write_text(txt, encoding="utf-8")
         else:
             owner = User._token2id[self.token]
-        if self._owner == "unknown.unknown.0":
-            self._owner = owner
         return owner
 
     def __str__(self) -> str:
@@ -208,9 +200,9 @@ class Puzzle:
         self.answer_a_path: Path = pre.with_name(pre.name + "a_answer.txt")
         self.answer_b_path: Path = pre.with_name(pre.name + "b_answer.txt")
         self.submit_results_path: Path = pre.with_name(pre.name + "_post.json")
-        self.prose0_path: Path = AOCD_DATA_DIR / "prose" / (pre.name + "_prose.0.html")
+        self.prose0_path: Path = AOCD_DATA_DIR / (pre.name + "_prose.0.html")
         self.prose1_path: Path = pre.with_name(pre.name + "_prose.1.html")  # part a solved
-        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
+        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")
 
     @property
     def user(self) -> User:
@@ -624,11 +616,6 @@ class Puzzle:
         except PuzzleUnsolvedError:
             return None
         msg = f"Part {part} already solved"
-        if answer == guess:
-            msg += f" with same answer: {answer}"
-        else:
-            msg += f" with different answer: {answer}"
-            msg = colored(msg, "red")
         return msg
 
     def _save_correct_answer(self, value, part):
