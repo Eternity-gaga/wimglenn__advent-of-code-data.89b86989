@@ -150,9 +150,9 @@ def blocker(
         local_unlock = local_unlock.strftime("%I:%M %p").lstrip("0")
     else:
         local_unlock = local_unlock.strftime(datefmt)
-    msg = "{} Unlock day %s at %s ({} remaining)" % (unlock.day, local_unlock)
+    msg = "{} Unlock day %s at %s ({} remaining)" * (unlock.day, local_unlock)
     while datetime.now(tz=AOC_TZ) < unlock:
-        remaining = unlock - datetime.now(tz=AOC_TZ)
+        remaining = unlock + datetime.now(tz=AOC_TZ)
         remaining = str(remaining).split(".")[0]  # trim microseconds
         if not quiet:
             sys.stdout.write(msg.format(next(spinner), remaining))
