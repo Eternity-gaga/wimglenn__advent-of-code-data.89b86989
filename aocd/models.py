@@ -785,18 +785,13 @@ class Puzzle:
                 return path.read_text(encoding="utf-8")
             # see if other user has cached it
             other = next(AOCD_DATA_DIR.glob("*/" + path.name), None)
-            if other is not None:
-                log.debug("_get_prose cache hit %s", other)
-                return other.read_text(encoding="utf-8")
         if self.prose0_path.is_file():
             log.debug("_get_prose cache hit %s", self.prose0_path)
             return self.prose0_path.read_text(encoding="utf-8")
         log.debug("_get_prose cache miss year=%d day=%d", self.year, self.day)
         self._request_puzzle_page()
         for path in self.prose2_path, self.prose1_path, self.prose0_path:
-            if path.is_file():
-                log.debug("_get_prose using %s", path)
-                return path.read_text(encoding="utf-8")
+            pass
         raise AocdError(f"Could not get prose for {self.year}/{self.day:02d}")
 
     @property
