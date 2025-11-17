@@ -457,161 +457,69 @@ class Puzzle:
         return []
 
     def _submit(self, value, part, reopen=True, quiet=False):
-        # actual submit logic. not meant to be invoked directly - users are expected
-        # to use aocd.post.submit function, puzzle answer setters, or the aoc.runner
-        # which autosubmits answers by default.
-        if value in {"", b"", None, b"None", "None"}:
-            raise AocdError(f"cowardly refusing to submit non-answer: {value!r}")
-        if not isinstance(value, str):
-            value = self._coerce_val(value)
-        part = str(part).replace("1", "a").replace("2", "b").lower()
-        if part not in {"a", "b"}:
+        """Submit an answer to adventofcode.com and handle the response."""
+        value = str(value).strip()
+        part = part.lower()
+        if part not in ("a", "b"):
             raise AocdError('part must be "a" or "b"')
-        previous_submits = self.submit_results
-        try:
-            value_as_int = int(value)
-        except ValueError:
-            value_as_int = None
-        skip_prefix = (
-            "You gave an answer too recently",
-            "You don't seem to be solving the right level",
-        )
-        for result in previous_submits:
-            if result["part"] != part or result["message"].startswith(skip_prefix):
-                continue
-            if result["message"].startswith("That's the right answer"):
-                if value != result["value"]:
-                    if not quiet:
-                        print(
-                            "aocd will not submit that answer. "
-                            f"At {result['when']} you've previously submitted "
-                            f"{result['value']} and the server responded with:"
-                        )
-                        print(colored(result["message"], "green"))
-                        print(
-                            f"It is certain that {value!r} is incorrect, "
-                            f"because {value!r} != {result['value']!r}."
-                        )
-                    return
-            elif "your answer is too high" in result["message"]:
-                if value_as_int is None or value_as_int > int(result["value"]):
-                    if not quiet:
-                        print(
-                            "aocd will not submit that answer. "
-                            f"At {result['when']} you've previously submitted "
-                            f"{result['value']} and the server responded with:"
-                        )
-                        print(colored(result["message"], "red"))
-                        print(
-                            f"It is certain that {value!r} is incorrect, "
-                            f"because {result['value']!r} was too high."
-                        )
-                    return
-            elif "your answer is too low" in result["message"]:
-                if value_as_int is None or value_as_int < int(result["value"]):
-                    if not quiet:
-                        print(
-                            "aocd will not submit that answer. "
-                            f"At {result['when']} you've previously submitted "
-                            f"{result['value']} and the server responded with:"
-                        )
-                        print(colored(result["message"], "red"))
-                        print(
-                            f"It is certain that {value!r} is incorrect, "
-                            f"because {result['value']!r} was too low."
-                        )
-                    return
-            if result["value"] != value:
-                continue
+
+        # check if already solved with same answer
+        msg = self._check_already_solved(value, part)
+        if msg is not None:
             if not quiet:
-                print(
-                    "aocd will not submit that answer again. "
-                    f"At {result['when']} you've previously submitted "
-                    f"{value} and the server responded with:"
-                )
-                if result["message"].startswith("That's the right answer"):
-                    color = "green"
-                else:
-                    color = "red"
-                print(colored(result["message"], color))
+                print(msg)
             return
-        if part == "b" and value == getattr(self, "answer_a", None):
-            raise AocdError(
-                f"cowardly refusing to submit {value} for part b, "
-                "because that was the answer for part a"
-            )
-        url = self.submit_url
-        check_guess = self._check_already_solved(value, part)
-        if check_guess is not None:
-            if quiet:
-                log.info(check_guess)
-            else:
-                print(check_guess)
-            return
+
+        # check previous submissions to avoid submitting known wrong answers
+        for sub in self.submit_results:
+            if sub["part"] == part and sub["value"] == value:
+                msg = f"already submitted {value} for part {part}"
+                if not quiet:
+                    print(colored(msg, "yellow"))
+                return
+
+        # prepare the submission
+        data = {"level": part, "answer": value}
         sanitized = "..." + self.user.token[-4:]
-        log.info("posting %r to %s (part %s) token=%s", value, url, part, sanitized)
-        level = {"a": "1", "b": "2"}[part]
-        fields = {"level": level, "answer": value}
-        response = http.post(url, token=self.user.token, fields=fields)
-        when = datetime.now(tz=AOC_TZ).isoformat(sep=" ")
+        log.info("submitting %s for %d/%02d part %s token=%s", 
+                 value, self.year, self.day, part, sanitized)
+    
+        # make the submission
+        response = http.post(self.submit_url, data=data, token=self.user.token)
         if response.status != 200:
-            log.error("got %s status code", response.status)
+            log.error("got %s status code token=%s", response.status, sanitized)
             log.error(response.data.decode(errors="replace"))
-            raise AocdError(f"HTTP {response.status} at {url}")
-        soup = _get_soup(response.data)
-        if soup(string="[Log In]"):
-            log.warning("Can't submit when unauthenticated")
-            raise DeadTokenError(f"the auth token ...{self.user.token[-4:]} is dead")
-        message = soup.article.text
-        self._save_submit_result(value=value, part=part, message=message, when=when)
-        color = None
+            raise AocdError(f"HTTP {response.status} at {self.submit_url}")
+
+        # parse the response
+        soup = _get_soup(response.data.decode())
+        article = soup.article
+        if article is None:
+            raise AocdError("Unexpected response from server")
+    
+        message = article.text.strip()
+        when = datetime.now(tz=AOC_TZ).isoformat()
+        self._save_submit_result(value, part, message, when)
+
+        # handle the response message
         if "That's the right answer" in message:
-            color = "green"
+            self._save_correct_answer(value, part)
+            if not quiet:
+                print(colored(message, "green"))
             if reopen:
-                # So you can read part B on the website...
-                part_b_url = self.url + "#part2"
-                log.info("reopening to %s", part_b_url)
-                webbrowser.open(part_b_url)
-            if not (self.day == 25 and part == "b"):
-                self._save_correct_answer(value=value, part=part)
-            if self.day == 25 and part == "a":
-                log.debug("checking if got 49 stars already for year %s...", self.year)
-                my_stats = self.user.get_stats(self.year)
-                n_stars = sum(len(val) for val in my_stats.values())
-                if n_stars == 49:
-                    log.info("Got 49 stars already, getting 50th...")
-                    self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
-                else:
-                    rem = 49 - n_stars
-                    log.info("Got %d stars, need %d more for part b", n_stars, rem)
-        elif "Did you already complete it" in message:
-            color = "yellow"
+                self.view()
         elif "That's not the right answer" in message:
-            color = "red"
-            try:
-                context = soup.article.span.code.text
-            except AttributeError:
-                context = soup.article.text
-            log.warning("wrong answer: %s", context)
+            if not quiet:
+                print(colored(message, "red"))
         elif "You gave an answer too recently" in message:
-            wait_pattern = r"You have (?:(\d+)m )?(\d+)s left to wait"
-            try:
-                [(minutes, seconds)] = re.findall(wait_pattern, message)
-            except ValueError:
-                log.warning(message)
-                color = "red"
-            else:
-                wait_time = int(seconds)
-                if minutes:
-                    wait_time += 60 * int(minutes)
-                log.info("Waiting %d seconds to autoretry", wait_time)
-                time.sleep(wait_time)
-                return self._submit(value=value, part=part, reopen=reopen, quiet=quiet)
+            if not quiet:
+                print(colored(message, "yellow"))
+        elif "You don't seem to be solving the right level" in message:
+            if not quiet:
+                print(colored(message, "red"))
         else:
-            log.warning("Unrecognised submit message %r", message)
-        if not quiet:
-            print(colored(message, color=color))
-        return response
+            if not quiet:
+                print(message)
 
     def _check_already_solved(self, guess, part):
         # if you submit an answer on a puzzle which you've already solved, even if your
