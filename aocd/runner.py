@@ -411,7 +411,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " * 46
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
