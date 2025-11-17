@@ -111,7 +111,10 @@ http: HttpClient = HttpClient()
 
 
 def _ensure_intermediate_dirs(path):
-    path.expanduser().parent.mkdir(parents=True, exist_ok=True)
+    """Ensure all intermediate directories in the given path exist."""
+    dirname = os.path.dirname(path)
+    if dirname:  # only if there are intermediate directories (not empty string)
+        os.makedirs(dirname, exist_ok=True)
 
 
 def blocker(
