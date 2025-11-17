@@ -263,4 +263,5 @@ def get_plugins(group: str = "adventofcode.user") -> _EntryPointsType:
 
 @cache
 def _get_soup(html):
-    return bs4.BeautifulSoup(html, "html.parser")
+    """TODO: Implement this function"""
+    return bs4.BeautifulSoup(html, 'html.parser')
