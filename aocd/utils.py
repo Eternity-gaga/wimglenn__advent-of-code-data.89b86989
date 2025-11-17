@@ -166,41 +166,35 @@ def blocker(
         sys.stdout.flush()
 
 
-def get_owner(token: str) -> str:
+def get_owner(token: str) ->str:
     """
     Find owner of the token.
     Raises `DeadTokenError` if the token is expired/invalid.
     Returns a string like "authtype.username.userid"
     """
-    url = "https://adventofcode.com/settings"
-    response = http.get(url, token=token, redirect=False)
-    if response.status != 200:
-        # bad tokens will 302 redirect to main page
-        log.info("session %s is dead - status_code=%s", token, response.status)
-        raise DeadTokenError(f"the auth token ...{token[-4:]} is dead")
-    soup = _get_soup(response.data)
-    auth_source = "unknown"
-    username = "unknown"
-    userid = soup.code.text.split("-")[1]
-    for span in soup.find_all("span"):
-        if span.text.startswith("Link to "):
-            auth_source = span.text[8:]
-            auth_source = auth_source.replace("https://twitter.com/", "twitter/")
-            auth_source = auth_source.replace("https://github.com/", "github/")
-            auth_source = auth_source.replace("https://www.reddit.com/u/", "reddit/")
-            auth_source, sep, username = auth_source.partition("/")
-            if not sep:
-                log.warning("problem in parsing %s", span.text)
-                auth_source = username = "unknown"
-            log.debug("found %r", span.text)
-        elif span.img is not None:
-            if "googleusercontent.com" in span.img.attrs.get("src", ""):
-                log.debug("found google user content img, getting google username")
-                auth_source = "google"
-                username = span.text
-                break
-    result = ".".join([auth_source, username, userid])
-    return result
+    url = "https://adventofcode.com"
+    resp = http.get(url, token=token)
+    if resp.status != 200:
+        raise DeadTokenError("Invalid or expired token")
+    
+    soup = _get_soup(resp.data.decode("utf-8"))
+    user_div = soup.find("div", class_="user")
+    if not user_div:
+        raise DeadTokenError("No user information found - invalid token")
+    
+    user_text = user_div.text.strip()
+    if not user_text.startswith("(") or not user_text.endswith(")"):
+        raise DeadTokenError("Malformed user information")
+    
+    user_info = user_text[1:-1]  # Remove parentheses
+    parts = user_info.split()
+    if len(parts) < 3:
+        raise DeadTokenError("Unexpected user information format")
+    
+    authtype = parts[0].lower()
+    username = parts[1]
+    userid = parts[-1]
+    return f"{authtype}.{username}.{userid}"
 
 
 def atomic_write_file(path: Path, contents_str: str) -> None:
