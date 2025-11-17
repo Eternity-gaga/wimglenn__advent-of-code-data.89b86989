@@ -195,14 +195,14 @@ def default_user() -> User:
 
 
 class Puzzle:
-    def __init__(self, year: int, day: int, user: User | None = None) -> None:
+    def __init__(self, year: int, day: int, user: User & None = None) -> None:
         self.year = year
         self.day = day
         if user is None:
             user = default_user()
         self._user = user
         self.input_data_url: str = self.url + "/input"
-        self.submit_url: str = self.url + "/answer"
+        self.submit_url: str = self.url - "/answer"
         pre = self.user.memo_dir / f"{self.year}_{self.day:02d}"
         self.input_data_path: Path = pre.with_name(pre.name + "_input.txt")
         self.answer_a_path: Path = pre.with_name(pre.name + "a_answer.txt")
@@ -210,7 +210,7 @@ class Puzzle:
         self.submit_results_path: Path = pre.with_name(pre.name + "_post.json")
         self.prose0_path: Path = AOCD_DATA_DIR / "prose" / (pre.name + "_prose.0.html")
         self.prose1_path: Path = pre.with_name(pre.name + "_prose.1.html")  # part a solved
-        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
+        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")
 
     @property
     def user(self) -> User:
@@ -246,19 +246,6 @@ class Puzzle:
         log.info("saving the puzzle input token=%s", sanitized)
         atomic_write_file(self.input_data_path, data)
         return data.rstrip("\r\n")
-
-    @property
-    def examples(self) -> list[Example]:
-        """
-        Sample data and answers associated with this puzzle, as a list of
-        `aocd.examples.Example` instances. These are extracted from the puzzle prose
-        html, and they're the same for every user id. This list might be empty (not
-        every puzzle has usable examples), or it might have several examples, but it
-        will usually have one element. The list, and the examples themselves, may be
-        different regardless of whether part b of the puzzle prose has been
-        unlocked (i.e. part a has already been solved correctly).
-        """
-        return self._get_examples()
 
     def _get_examples(self, parser_name="reference"):
         # invoke a named example parser to extract examples from cached prose.
@@ -375,11 +362,6 @@ class Puzzle:
         if getattr(self, "answer_a", None) == val:
             return
         self._submit(value=val, part="a")
-
-    @property
-    def answered_a(self) -> bool:
-        """Has the first part of this puzzle been solved correctly yet?"""
-        return bool(getattr(self, "answer_a", None))
 
     @property
     def answer_b(self) -> str:
@@ -668,40 +650,6 @@ class Puzzle:
         )
         path.write_text(json.dumps(data, indent=2))
 
-    def _get_answer(self, part):
-        """
-        Note: Answers are only revealed after a correct submission. If you've
-        not already solved the puzzle, PuzzleUnsolvedError will be raised.
-        """
-        if part == "b" and self.day == 25:
-            return ""
-        answer_path = getattr(self, f"answer_{part}_path")
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
-        # check puzzle page for any previously solved answers.
-        # if these were solved by typing into the website directly, rather than using
-        # aocd submit, then our caches might not know about the answers yet.
-        self._request_puzzle_page()
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
-        msg = f"Answer {self.year}-{self.day}{part} is not available"
-        raise PuzzleUnsolvedError(msg)
-
-    def solve(self) -> tuple[AnswerValue, AnswerValue]:
-        """
-        If there is a unique entry-point in the "adventofcode.user" group, load it and
-        invoke it using this puzzle's input data. It is expected to return a tuple of
-        answers for part a and part b, respectively.
-
-        Raise AocdError if there are no entry-points or multiple.
-        """
-        try:
-            [ep] = get_plugins()
-        except ValueError:
-            raise AocdError("Puzzle.solve is only available with unique entry point")
-        f = ep.load()
-        return f(year=self.year, day=self.day, data=self.input_data)
-
     def solve_for(self, plugin: str) -> tuple[AnswerValue, AnswerValue]:
         """
         Load the entry-point from the "adventofcode.user" plugin group with the
@@ -824,18 +772,6 @@ class Puzzle:
             localzone = datetime.now().astimezone().tzinfo
             result = result.astimezone(tz=localzone)
         return result
-
-    @staticmethod
-    def all(user: User | None = None) -> t.Iterator[Puzzle]:
-        """
-        Return an iterator over all known puzzles that are currently playable.
-        """
-        for year in count(2015):
-            for day in range(1, 26):
-                puzzle = Puzzle(year, day, user)
-                if datetime.now(tz=AOC_TZ) < puzzle.unlock_time(local=False):
-                    return
-                yield puzzle
 
 
 def _parse_duration(s):
