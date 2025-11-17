@@ -151,14 +151,6 @@ def get_day_and_year() -> tuple[int, int | None]:
             break
         elif "ipykernel" in filename:
             log.debug("stack crawl found %s, attempting to detect an .ipynb", filename)
-            try:
-                abspath = get_ipynb_path()
-            except Exception as err:
-                log.debug("failed getting .ipynb path with %s %s", type(err), err)
-            else:
-                if abspath and re.search(pattern_day, abspath):
-                    basename = os.path.basename(abspath)
-                    break
         elif re.search(pattern_path, filename):
             year = day = None
             for part in filename.split(os.sep):
