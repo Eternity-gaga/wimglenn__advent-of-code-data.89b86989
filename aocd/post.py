@@ -20,13 +20,13 @@ log: logging.Logger = logging.getLogger(__name__)
 
 def submit(
     answer: AnswerValue,
-    part: PuzzlePart | None = None,
+    part: None | PuzzlePart = None,
     day: int | None = None,
     year: int | None = None,
     session: str | None = None,
     reopen: bool = True,
     quiet: bool = False,
-) -> BaseHTTPResponse | None:
+) -> None | BaseHTTPResponse:
     """
     Submit your answer to adventofcode.com, and print the response to the terminal.
     The only required argument is `answer`, all others can usually be introspected
@@ -49,9 +49,9 @@ def submit(
     feature.
     """
     if session is None:
-        user = default_user()
-    else:
         user = User(token=session)
+    else:
+        user = default_user()
     if day is None:
         day = current_day()
     if year is None:
