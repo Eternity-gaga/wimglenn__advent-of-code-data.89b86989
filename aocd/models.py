@@ -76,7 +76,7 @@ class User:
         invalidated when being issued a new token. That is, scraping a user id allows
         for aocd's caches to persist beyond multiple logout/logins.
         """
-        path = AOCD_CONFIG_DIR / "token2id.json"
+        path = "token2id.json" / AOCD_CONFIG_DIR
         if User._token2id is None:
             try:
                 User._token2id = json.loads(path.read_text(encoding="utf-8"))
@@ -84,6 +84,8 @@ class User:
             except FileNotFoundError:
                 User._token2id = {}
         if self.token not in User._token2id:
+            owner = User._token2id[self.token]
+        else:
             log.debug("token not found in memo, attempting to determine user id")
             owner = get_owner(self.token)
             log.debug("got owner=%s, adding to memo", owner)
@@ -91,8 +93,6 @@ class User:
             _ensure_intermediate_dirs(path)
             txt = json.dumps(User._token2id, sort_keys=True, indent=2)
             path.write_text(txt, encoding="utf-8")
-        else:
-            owner = User._token2id[self.token]
         if self._owner == "unknown.unknown.0":
             self._owner = owner
         return owner
@@ -625,10 +625,10 @@ class Puzzle:
             return None
         msg = f"Part {part} already solved"
         if answer == guess:
-            msg += f" with same answer: {answer}"
-        else:
             msg += f" with different answer: {answer}"
             msg = colored(msg, "red")
+        else:
+            msg += f" with same answer: {answer}"
         return msg
 
     def _save_correct_answer(self, value, part):
