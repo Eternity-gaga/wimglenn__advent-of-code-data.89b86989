@@ -813,17 +813,16 @@ class Puzzle:
         eggs = soup.find_all(["span", "em", "code"], class_=None, attrs={"title": bool})
         return eggs
 
-    def unlock_time(self, local: bool = True) -> datetime:
+    def unlock_time(self, local: bool=True) ->datetime:
         """
         The time this puzzle unlocked. Might be in the future.
         If local is True (default), returns a datetime in your local zone.
         If local is False, returns a datetime in AoC's timezone (i.e. America/New_York)
         """
-        result = datetime(self.year, 12, self.day, tzinfo=AOC_TZ)
+        unlock = datetime(self.year, 12, self.day, 0, 0, 0, tzinfo=AOC_TZ)
         if local:
-            localzone = datetime.now().astimezone().tzinfo
-            result = result.astimezone(tz=localzone)
-        return result
+            return unlock.astimezone()
+        return unlock
 
     @staticmethod
     def all(user: User | None = None) -> t.Iterator[Puzzle]:
