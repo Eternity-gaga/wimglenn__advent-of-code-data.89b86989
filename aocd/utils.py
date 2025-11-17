@@ -90,18 +90,16 @@ class HttpClient:
         self.req_count["GET"] += 1
         return resp
 
-    def post(
-        self, url: str, token: str, fields: t.Mapping[str, str]
-    ) -> urllib3.BaseHTTPResponse:
-        # submitting answers
+    def post(self, url: str, token: str, fields: t.Mapping[str, str]
+        ) ->urllib3.BaseHTTPResponse:
+        """Make a POST request to adventofcode.com with the given token and form fields"""
         headers = self.pool_manager.headers | {"Cookie": f"session={token}"}
         self._limiter()
-        resp = self.pool_manager.request_encode_body(
-            method="POST",
-            url=url,
-            fields=fields,
+        resp = self.pool_manager.request(
+            "POST",
+            url,
             headers=headers,
-            encode_multipart=False,
+            fields=fields
         )
         self.req_count["POST"] += 1
         return resp
