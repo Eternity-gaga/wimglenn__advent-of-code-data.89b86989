@@ -54,8 +54,9 @@ URL = "https://adventofcode.com/{year}/day/{day}"
 class User:
     _token2id = None
 
-    def __init__(self, token: str) -> None:
-        self.token = token
+    def __init__(self, token: str) ->None:
+        """Initialize a User instance with the given authentication token"""
+        self.token = token.strip()
         self._owner = "unknown.unknown.0"
 
     @classmethod
