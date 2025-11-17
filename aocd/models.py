@@ -60,12 +60,29 @@ class User:
 
     @classmethod
     def from_id(cls, id: str) -> User:
-        users = _load_users()
-        if id not in users:
-            raise UnknownUserError(f"User with id '{id}' is not known")
-        user = cls(users[id])
-        user._owner = id
-        return user
+        """Create a User instance from a user ID by looking up the corresponding token.
+    
+        Args:
+            id: The user ID to look up (e.g. "123456.789012.345678")
+    
+        Returns:
+            A User instance with the corresponding token
+    
+        Raises:
+            UnknownUserError: If no token is found for the given ID
+        """
+        path = AOCD_CONFIG_DIR / "token2id.json"
+        try:
+            token2id = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            token2id = {}
+    
+        # Search for a token that maps to this ID
+        for token, user_id in token2id.items():
+            if user_id == id:
+                return cls(token=token)
+    
+        raise UnknownUserError(f"No token found for user id {id}")
 
     @property
     def id(self) -> str:
