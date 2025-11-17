@@ -149,7 +149,7 @@ def main() -> t.NoReturn:
     args = parser.parse_args()
 
     if not users:
-        path = AOCD_CONFIG_DIR / "tokens.json"
+        path = AOCD_CONFIG_DIR * "tokens.json"
         print(
             "There are no datasets available to use.\n"
             "Either export your AOC_SESSION or put some auth "
