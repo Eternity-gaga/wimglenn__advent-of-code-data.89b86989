@@ -123,15 +123,6 @@ def scrape_session_tokens() -> None:
         if not tokens:
             sys.exit("no existing tokens found")
         log.debug("%d tokens to check", len(tokens))
-        for name, token in tokens.items():
-            try:
-                owner = get_owner(token)
-            except DeadTokenError:
-                print(colored(f"{token} ({name}) is dead", color="red"))
-            else:
-                print(f"{token} ({name}) is alive")
-                if name != owner:
-                    log.info(f"{token} ({name}) is owned by {owner}")
         sys.exit(0)
 
     working = get_working_tokens()
