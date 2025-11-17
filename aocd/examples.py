@@ -46,10 +46,6 @@ class Page:
     a_raw: str  # The first <article> html as a string
     b_raw: str | None  # The second <article> html as a string. Will be `None` if part b locked
 
-    def __repr__(self) -> str:
-        part_a_only = "*" if self.article_b is None else ""
-        return f"<Page({self.year}, {self.day}){part_a_only} at {hex(id(self))}>"
-
     @classmethod
     def from_raw(cls, html: str) -> Page:
         soup = _get_soup(html)
@@ -83,6 +79,10 @@ class Page:
             b_raw=b_raw,
         )
         return page
+
+    def __repr__(self) -> str:
+        part_a_only = "*" if self.article_b is None else ""
+        return f"<Page({self.year}, {self.day}){part_a_only} at {hex(id(self))}>"
 
     def __getattr__(self, name: _AnswerElem) -> t.Sequence[str]:
         if not name.startswith(("a_", "b_")):
