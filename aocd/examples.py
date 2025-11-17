@@ -84,32 +84,6 @@ class Page:
         )
         return page
 
-    def __getattr__(self, name: _AnswerElem) -> t.Sequence[str]:
-        if not name.startswith(("a_", "b_")):
-            raise AttributeError(name)
-        part, sep, tag = name.partition("_")
-        if part == "b" and self.article_b is None:
-            # hide part b accessors if part b is not unlocked yet
-            raise AttributeError(name)
-        if tag not in {"code", "li", "pre", "em"}:
-            # only some soup attributes are whitelisted for access
-            # these are computed dynamically and cached so that we
-            # only pay the cost of parsing for them if/when they are
-            # actually used by an example parser
-            raise AttributeError(name)
-        article = self.article_a if part == "a" else self.article_b
-        if tag == "li":
-            # list items usually need further drill-down
-            result = article.find_all("li")
-            for li in result:
-                li.codes = [code.text for code in li.find_all("code")]
-        else:
-            result = [t.text for t in article.find_all(tag)]
-        setattr(self, name, result)  # cache the result
-        msg = "cached %s accessors for puzzle %d/%02d part %s page (%d hits)"
-        log.debug(msg, tag, self.year, self.day, part, len(result))
-        return result
-
 
 class Example(NamedTuple):
     """
