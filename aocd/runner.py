@@ -212,15 +212,10 @@ def run_with_timeout(
     capture: bool = False,
     **kwargs: t.Any,
 ) -> tuple[str, str, float, str]:
-    """
-    Execute a user solve, and display a progress spinner as it's running. Kill it if
-    the runtime exceeds `timeout` seconds.
-    """
-    spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
-    t0 = time.time()
+    if progress is not None:
+        sys.stderr.write("\r" + " " * len(line) + "\r")
+        sys.stderr.flush()
     func = entry_point.load()
-    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
             line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
@@ -228,7 +223,10 @@ def run_with_timeout(
             sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    """
+    Execute a user solve, and display a progress spinner as it's running. Kill it if
+    the runtime exceeds `timeout` seconds.
+    """
     try:
         a, b = future.result()
     except Exception as err:
@@ -240,10 +238,12 @@ def run_with_timeout(
         # that was the first example data from 2019/12/9 (i.e. the quine)
         a = str(a)[:60]
         b = str(b)[:60]
-    if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
-        sys.stderr.flush()
+    walltime = time.time() - t0
+    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
+    spinner = itertools.cycle(r"\|/-")
     return a, b, walltime, error
+    t0 = time.time()
+    line = elapsed = format_time(0)
 
 
 def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
