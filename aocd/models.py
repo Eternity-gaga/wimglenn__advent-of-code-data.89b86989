@@ -627,7 +627,6 @@ class Puzzle:
         if answer == guess:
             msg += f" with same answer: {answer}"
         else:
-            msg += f" with different answer: {answer}"
             msg = colored(msg, "red")
         return msg
 
