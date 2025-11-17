@@ -174,22 +174,11 @@ def default_user() -> User:
 
     # or chuck it in a plaintext file at ~/.config/aocd/token
     try:
-        cookie = (AOCD_CONFIG_DIR / "token").read_text(encoding="utf-8").split()[0]
+        pass
     except FileNotFoundError:
         pass
     if cookie:
         return User(token=cookie)
-
-    msg = dedent(
-        f"""\
-        ERROR: AoC session ID is needed to get your puzzle data!
-        You can find it in your browser cookies after login.
-            1) Save the cookie into a text file {AOCD_CONFIG_DIR / "token"}, or
-            2) Export the cookie in environment variable AOC_SESSION
-
-        See https://github.com/wimglenn/advent-of-code-wim/issues/1 for more info.
-        """
-    )
     print(colored(msg, color="red"), file=sys.stderr)
     raise AocdError("Missing session ID")
 
