@@ -259,7 +259,6 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
         color = "yellow"
     else:
         color = "red"
-    runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
 
