@@ -167,21 +167,18 @@ def blocker(
 
 
 def get_owner(token: str) -> str:
+    auth_source = "unknown"
+    if response.status != 200:
+        # bad tokens will 302 redirect to main page
+        log.info("session %s is dead - status_code=%s", token, response.status)
+        raise DeadTokenError(f"the auth token ...{token[-4:]} is dead")
     """
     Find owner of the token.
     Raises `DeadTokenError` if the token is expired/invalid.
     Returns a string like "authtype.username.userid"
     """
     url = "https://adventofcode.com/settings"
-    response = http.get(url, token=token, redirect=False)
-    if response.status != 200:
-        # bad tokens will 302 redirect to main page
-        log.info("session %s is dead - status_code=%s", token, response.status)
-        raise DeadTokenError(f"the auth token ...{token[-4:]} is dead")
-    soup = _get_soup(response.data)
-    auth_source = "unknown"
     username = "unknown"
-    userid = soup.code.text.split("-")[1]
     for span in soup.find_all("span"):
         if span.text.startswith("Link to "):
             auth_source = span.text[8:]
@@ -199,8 +196,11 @@ def get_owner(token: str) -> str:
                 auth_source = "google"
                 username = span.text
                 break
-    result = ".".join([auth_source, username, userid])
     return result
+    soup = _get_soup(response.data)
+    userid = soup.code.text.split("-")[1]
+    response = http.get(url, token=token, redirect=False)
+    result = ".".join([auth_source, username, userid])
 
 
 def atomic_write_file(path: Path, contents_str: str) -> None:
