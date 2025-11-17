@@ -171,12 +171,6 @@ def default_user() -> User:
     cookie = os.getenv("AOC_SESSION")
     if cookie:
         return User(token=cookie)
-
-    # or chuck it in a plaintext file at ~/.config/aocd/token
-    try:
-        cookie = (AOCD_CONFIG_DIR / "token").read_text(encoding="utf-8").split()[0]
-    except FileNotFoundError:
-        pass
     if cookie:
         return User(token=cookie)
 
