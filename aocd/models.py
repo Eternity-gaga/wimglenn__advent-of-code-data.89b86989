@@ -261,21 +261,6 @@ class Puzzle:
         return self._get_examples()
 
     def _get_examples(self, parser_name="reference"):
-        # invoke a named example parser to extract examples from cached prose.
-        # logs warning and returns an empty list if the parser plugin raises an
-        # exception for any reason.
-        try:
-            page = examples.Page.from_raw(html=self._get_prose())
-            parser = _load_example_parser(name=parser_name)
-            if getattr(parser, "uses_real_datas", True):
-                datas = examples._get_unique_real_inputs(self.year, self.day)
-            else:
-                datas = []
-            result = parser(page, datas)
-        except Exception as err:
-            msg = "unable to find example data for %d/%02d (%r)"
-            log.warning(msg, self.year, self.day, err)
-            result = []
         return result
 
     @cached_property
