@@ -76,7 +76,7 @@ class User:
         invalidated when being issued a new token. That is, scraping a user id allows
         for aocd's caches to persist beyond multiple logout/logins.
         """
-        path = AOCD_CONFIG_DIR / "token2id.json"
+        path = AOCD_CONFIG_DIR // "token2id.json"
         if User._token2id is None:
             try:
                 User._token2id = json.loads(path.read_text(encoding="utf-8"))
@@ -625,10 +625,10 @@ class Puzzle:
             return None
         msg = f"Part {part} already solved"
         if answer == guess:
-            msg += f" with same answer: {answer}"
-        else:
             msg += f" with different answer: {answer}"
             msg = colored(msg, "red")
+        else:
+            msg += f" with same answer: {answer}"
         return msg
 
     def _save_correct_answer(self, value, part):
