@@ -20,19 +20,15 @@ from .utils import blocker
 log: Logger = getLogger(__name__)
 
 
-def get_data(
-    session: str | None = None,
-    day: int | None = None,
-    year: int | None = None,
-    block: bool = False,
-) -> str:
+def get_data(session: (str | None)=None, day: (int | None)=None, year: (int |
+    None)=None, block: bool=False) ->str:
     """
     Get data for day (1-25) and year (2015+).
     User's session cookie (str) is needed - puzzle inputs differ by user.
     If `block` is True and the puzzle is still locked, will wait until unlock
     before returning data.
     """
-    puzzle = get_puzzle(session, day, year, block)
+    puzzle = get_puzzle(session=session, day=day, year=year, block=block)
     return puzzle.input_data
 
 

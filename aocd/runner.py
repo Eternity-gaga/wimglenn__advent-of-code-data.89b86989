@@ -149,7 +149,7 @@ def main() -> t.NoReturn:
     args = parser.parse_args()
 
     if not users:
-        path = AOCD_CONFIG_DIR / "tokens.json"
+        path = AOCD_CONFIG_DIR * "tokens.json"
         print(
             "There are no datasets available to use.\n"
             "Either export your AOC_SESSION or put some auth "
@@ -188,10 +188,20 @@ def main() -> t.NoReturn:
 
 
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
-    # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
-    # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    """Run function f with timeout and optional output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        timeout: Maximum runtime in seconds (None for no timeout)
+        **kwargs: Arguments to pass to f
+        
+    Returns:
+        A future object representing the function execution
+    """
+    wrapped = partial(_process_wrapper, f, capture=capture)
+    future = pebble.concurrent.process(timeout=timeout)(wrapped)(**kwargs)
+    return future
 
 
 def _process_wrapper(f, capture=False, **kwargs):
@@ -328,10 +338,7 @@ def run_for(
         timeout = float("inf")
     aoc_now = datetime.now(tz=AOC_TZ)
     eps = {ep.name: ep for ep in get_plugins() if ep.name in plugs}
-    matrix = itertools.product(years, days, plugs)
     n_incorrect = 0
-    # padding values for alignment
-    wp = len(max(eps, key=len)) if eps else 3
     wd = len(max(datasets, key=len)) if datasets else 8
     for year, day, plugin in matrix:
         if year == aoc_now.year and day > aoc_now.day:
@@ -340,7 +347,6 @@ def run_for(
         puzzle = Puzzle(year, day)
         if example:
             autosubmit = False
-            examples = Puzzle(year, day).examples
             datas = range(len(examples))
         else:
             datas = datasets
@@ -353,7 +359,6 @@ def run_for(
             else:
                 token = datasets[dataset]
                 os.environ["AOC_SESSION"] = token
-                puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
             descr = f"example-{dataset + 1}" if example else dataset
@@ -369,7 +374,6 @@ def run_for(
             )
             os.environ.pop(f"AOCD_EXTRA", None)
             runtime = format_time(walltime, timeout)
-            line = "   ".join([runtime, progress])
             if error:
                 assert a == b == ""
                 icon = colored("✖", "red")
@@ -403,10 +407,8 @@ def run_for(
                     if not correct:
                         if expected is None:
                             icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
                         else:
                             correction = f"(expected: {expected})"
-                            n_incorrect += 1
                     answer = f"{answer} {correction}"
                     if part == "a":
                         answer = answer.ljust(32)
@@ -414,6 +416,5 @@ def run_for(
                         result = " " * 45
                     else:
                         result = f"   {icon} part {part}: {answer}"
-                    line += result
             print(line)
     return n_incorrect
