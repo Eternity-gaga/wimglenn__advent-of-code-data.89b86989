@@ -71,19 +71,18 @@ def get_puzzle(
         return puzzle
 
 
-def most_recent_year() -> int:
+def most_recent_year() ->int:
     """
     This year, if it's December.
     The most recent year, otherwise.
     Note: Advent of Code started in 2015
     """
-    aoc_now = datetime.datetime.now(tz=AOC_TZ)
-    year = aoc_now.year
-    if aoc_now.month < 12:
-        year -= 1
-    if year < 2015:
-        raise AocdError("Time travel not supported yet")
-    return year
+    """TODO: Implement this function"""
+    now = datetime.datetime.now(tz=AOC_TZ)
+    current_year = now.year
+    if now.month == 12:
+        return current_year
+    return max(current_year - 1, 2015)
 
 
 def current_day() -> int:
