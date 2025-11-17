@@ -632,21 +632,12 @@ class Puzzle:
         return msg
 
     def _save_correct_answer(self, value, part):
-        # cache the correct answers so that we know not to submit again
-        path = getattr(self, f"answer_{part}_path")
-        txt = value.strip()
-        msg = "saving"
-        if path.is_file():
-            prev = path.read_text(encoding="utf-8")
-            if txt == prev:
-                msg = "the correct answer for %d/%02d part %s was already saved"
-                log.debug(msg, self.year, self.day, part)
-                return
-            msg = "overwriting"
-        msg += " the correct answer for %d/%02d part %s: %s"
-        log.info(msg, self.year, self.day, part, txt)
-        _ensure_intermediate_dirs(path)
-        path.write_text(txt, encoding="utf-8")
+        """Save a correct answer to the appropriate answer file for the puzzle part."""
+        answer_path = getattr(self, f"answer_{part}_path")
+        log.info("saving correct answer for %d/%02d part %s: %s", 
+                 self.year, self.day, part, value)
+        _ensure_intermediate_dirs(answer_path)
+        atomic_write_file(answer_path, value)
 
     def _save_submit_result(self, value, part, message, when):
         # cache all submission results made by aocd. see the docstring of the
