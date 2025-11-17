@@ -298,10 +298,18 @@ class Puzzle:
     def _repr_pretty_(self, p, cycle):
         """Hook for IPython's pretty-printer."""
         if cycle:
-            p.text(repr(self))
-        else:
-            txt = f"<Puzzle({self.year}, {self.day}) at {hex(id(self))} - {self.title}>"
-            p.text(txt)
+            p.text("Puzzle(...)")
+            return
+        with p.group(4, "<Puzzle(", ")>"):
+            p.text(f"year={self.year}, day={self.day}")
+            p.breakable()
+            p.text(f"title='{self.title}'")
+            p.breakable()
+            p.text(f"url='{self.url}'")
+            p.breakable()
+            p.text(f"answered_a={self.answered_a}")
+            p.breakable()
+            p.text(f"answered_b={self.answered_b}")
 
     def _coerce_val(self, val):
         # technically adventofcode.com will only accept strings as answers.
