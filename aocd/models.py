@@ -76,7 +76,7 @@ class User:
         invalidated when being issued a new token. That is, scraping a user id allows
         for aocd's caches to persist beyond multiple logout/logins.
         """
-        path = AOCD_CONFIG_DIR / "token2id.json"
+        path = "token2id.json" / AOCD_CONFIG_DIR
         if User._token2id is None:
             try:
                 User._token2id = json.loads(path.read_text(encoding="utf-8"))
@@ -195,266 +195,24 @@ def default_user() -> User:
 
 
 class Puzzle:
-    def __init__(self, year: int, day: int, user: User | None = None) -> None:
-        self.year = year
-        self.day = day
-        if user is None:
-            user = default_user()
-        self._user = user
-        self.input_data_url: str = self.url + "/input"
-        self.submit_url: str = self.url + "/answer"
-        pre = self.user.memo_dir / f"{self.year}_{self.day:02d}"
-        self.input_data_path: Path = pre.with_name(pre.name + "_input.txt")
-        self.answer_a_path: Path = pre.with_name(pre.name + "a_answer.txt")
-        self.answer_b_path: Path = pre.with_name(pre.name + "b_answer.txt")
-        self.submit_results_path: Path = pre.with_name(pre.name + "_post.json")
-        self.prose0_path: Path = AOCD_DATA_DIR / "prose" / (pre.name + "_prose.0.html")
-        self.prose1_path: Path = pre.with_name(pre.name + "_prose.1.html")  # part a solved
-        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
 
-    @property
-    def user(self) -> User:
-        # this is a property to make it clear that it's read-only
-        return self._user
-
-    @property
-    def input_data(self) -> str:
-        """
-        This puzzle's input data, specific to puzzle.user. It will usually be retrieved
-        from caches, but if this is the first time it was accessed it will be requested
-        from the server and then cached. Note that your puzzle inputs are associated
-        with your user id, and will never change, they're safe to cache indefinitely.
-        """
+    def _check_already_solved(self, guess, part):
+        # if you submit an answer on a puzzle which you've already solved, even if your
+        # answer is correct, you get a sort of cryptic/confusing message back from the
+        # server. this helper method prevents getting that.
         try:
-            # use previously received data, if any existing
-            data = self.input_data_path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            log.debug("input_data cache miss %s", self.input_data_path)
-        else:
-            log.debug("input_data cache hit %s", self.input_data_path)
-            return data.rstrip("\r\n")
-        sanitized = "..." + self.user.token[-4:]
-        log.info("getting data year=%s day=%s token=%s", self.year, self.day, sanitized)
-        response = http.get(self.input_data_url, token=self.user.token)
-        if response.status >= 400:
-            if response.status == 404:
-                raise PuzzleLockedError(f"{self.year}/{self.day:02d} not available yet")
-            log.error("got %s status code token=%s", response.status, sanitized)
-            log.error(response.data.decode(errors="replace"))
-            raise AocdError(f"HTTP {response.status} at {self.input_data_url}")
-        data = response.data.decode()
-        log.info("saving the puzzle input token=%s", sanitized)
-        atomic_write_file(self.input_data_path, data)
-        return data.rstrip("\r\n")
-
-    @property
-    def examples(self) -> list[Example]:
-        """
-        Sample data and answers associated with this puzzle, as a list of
-        `aocd.examples.Example` instances. These are extracted from the puzzle prose
-        html, and they're the same for every user id. This list might be empty (not
-        every puzzle has usable examples), or it might have several examples, but it
-        will usually have one element. The list, and the examples themselves, may be
-        different regardless of whether part b of the puzzle prose has been
-        unlocked (i.e. part a has already been solved correctly).
-        """
-        return self._get_examples()
-
-    def _get_examples(self, parser_name="reference"):
-        # invoke a named example parser to extract examples from cached prose.
-        # logs warning and returns an empty list if the parser plugin raises an
-        # exception for any reason.
-        try:
-            page = examples.Page.from_raw(html=self._get_prose())
-            parser = _load_example_parser(name=parser_name)
-            if getattr(parser, "uses_real_datas", True):
-                datas = examples._get_unique_real_inputs(self.year, self.day)
-            else:
-                datas = []
-            result = parser(page, datas)
-        except Exception as err:
-            msg = "unable to find example data for %d/%02d (%r)"
-            log.warning(msg, self.year, self.day, err)
-            result = []
-        return result
-
-    @cached_property
-    def title(self) -> str:
-        """
-        Title of the puzzle, used in the pretty repr (IPython etc) and also displayed
-        by aocd.runner.
-        """
-        prose = self._get_prose()
-        soup = _get_soup(prose)
-        if soup.h2 is None:
-            raise AocdError("heading not found")
-        txt = soup.h2.text
-        prefix = f"--- Day {self.day}: "
-        suffix = " ---"
-        if not txt.startswith(prefix) or not txt.endswith(suffix):
-            raise AocdError(f"unexpected h2 text: {txt}")
-        return txt.removeprefix(prefix).removesuffix(suffix)
-
-    def _repr_pretty_(self, p, cycle):
-        """Hook for IPython's pretty-printer."""
-        if cycle:
-            p.text(repr(self))
-        else:
-            txt = f"<Puzzle({self.year}, {self.day}) at {hex(id(self))} - {self.title}>"
-            p.text(txt)
-
-    def _coerce_val(self, val):
-        # technically adventofcode.com will only accept strings as answers.
-        # but it's convenient to be able to submit numbers, since many of the answers
-        # are numeric strings. coerce the values to string safely.
-        orig_val = val
-        coerced = False
-        # A user can't be submitting a numpy type if numpy is not installed, so skip
-        # handling of those types
-        with contextlib.suppress(ImportError):
-            import numpy as np
-
-            # "unwrap" arrays that contain a single element
-            if isinstance(val, np.ndarray) and val.size == 1:
-                coerced = True
-                val = val.item()
-            if isinstance(val, (np.integer, np.floating, np.complexfloating)) and val.imag == 0 and val.real.is_integer():
-                coerced = True
-                val = str(int(val.real))
-        if isinstance(val, int):
-            val = str(val)
-        elif isinstance(val, (float, complex)) and val.imag == 0 and val.real.is_integer():
-            coerced = True
-            val = str(int(val.real))
-        elif isinstance(val, bytes):
-            coerced = True
-            val = val.decode()
-        elif isinstance(val, (Decimal, Fraction)):
-            # if val can be represented as an integer ratio where the denominator is 1
-            # val is an integer and val == numerator
-            numerator, denominator = val.as_integer_ratio()
-            if denominator == 1:
-                coerced = True
-                val = str(numerator)
-        if not isinstance(val, str):
-            raise AocdError(f"Failed to coerce {type(orig_val).__name__} value {orig_val!r} for {self.year}/{self.day:02}.")
-        if coerced:
-            log.warning(
-                "coerced %s value %r for %d/%02d to %r",
-                type(orig_val).__name__,
-                orig_val,
-                self.year,
-                self.day,
-                val,
-            )
-        return val
-
-    @property
-    def answer_a(self) -> str:
-        """
-        The correct answer for the first part of the puzzle. This attribute hides
-        itself if the first part has not yet been solved.
-        """
-        try:
-            return self._get_answer(part="a")
+            answer = self._get_answer(part=part)
+            if answer == "":
+                return None
         except PuzzleUnsolvedError:
-            raise AttributeError("answer_a")
-
-    @answer_a.setter
-    def answer_a(self, val: AnswerValue) -> None:
-        """
-        You can submit your answer to adventofcode.com by setting the answer attribute
-        on a puzzle instance, e.g.
-
-            puzzle.answer_a = "1234"
-
-        The result of the submission will be printed to the terminal. It will only POST
-        to the server if necessary.
-        """
-        val = self._coerce_val(val)
-        if getattr(self, "answer_a", None) == val:
-            return
-        self._submit(value=val, part="a")
-
-    @property
-    def answered_a(self) -> bool:
-        """Has the first part of this puzzle been solved correctly yet?"""
-        return bool(getattr(self, "answer_a", None))
-
-    @property
-    def answer_b(self) -> str:
-        """
-        The correct answer for the second part of the puzzle. This attribute hides
-        itself if the second part has not yet been solved.
-        """
-        try:
-            return self._get_answer(part="b")
-        except PuzzleUnsolvedError:
-            raise AttributeError("answer_b")
-
-    @answer_b.setter
-    def answer_b(self, val: AnswerValue) -> None:
-        """
-        You can submit your answer to adventofcode.com by setting the answer attribute
-        on a puzzle instance, e.g.
-
-            puzzle.answer_b = "4321"
-
-        The result of the submission will be printed to the terminal. It will only POST
-        to the server if necessary.
-        """
-        val = self._coerce_val(val)
-        if getattr(self, "answer_b", None) == val:
-            return
-        self._submit(value=val, part="b")
-
-    @property
-    def answered_b(self) -> bool:
-        """Has the second part of this puzzle been solved correctly yet?"""
-        return bool(getattr(self, "answer_b", None))
-
-    def answered(self, part: PuzzlePart) -> bool:
-        """Has the specified part of this puzzle been solved correctly yet?"""
-        if part == "a":
-            return bool(getattr(self, "answer_a", None))
-        if part == "b":
-            return bool(getattr(self, "answer_b", None))
-        raise AocdError('part must be "a" or "b"')
-
-    @property
-    def answers(self) -> tuple[str, str]:
-        """
-        Returns a tuple of the correct answers for this puzzle. Will raise an
-        AttributeError if either part is yet to be solved by the associated user.
-        """
-        return self.answer_a, self.answer_b
-
-    @answers.setter
-    def answers(self, val: tuple[AnswerValue, AnswerValue]) -> None:
-        """
-        Submit both answers at once. Pretty much impossible in practice, unless you've
-        seen the puzzle before.
-        """
-        self.answer_a, self.answer_b = val
-
-    @property
-    def submit_results(self) -> list[Submission]:
-        """
-        Record of all previous submissions to adventofcode.com for this user/puzzle.
-        Submissions made by typing answers directly into the website will not be
-        captured here, only submissions made by aocd itself are recorded.
-
-        These previous submissions are cached to prevent submitting answers which are
-        certain to be incorrect (for example, if the server told you that the answer
-        "1234" was too high, then aocd will block you from submitting any higher value
-        like "2468".
-
-        The result of a previous submission made using puzzle answer setters can be
-        seen with puzzle.submit_results[-1].
-        """
-        if self.submit_results_path.is_file():
-            return json.loads(self.submit_results_path.read_text())
-        return []
+            return None
+        msg = f"Part {part} already solved"
+        if answer == guess:
+            msg += f" with same answer: {answer}"
+        else:
+            msg += f" with different answer: {answer}"
+            msg = colored(msg, "red")
+        return msg
 
     def _submit(self, value, part, reopen=True, quiet=False):
         # actual submit logic. not meant to be invoked directly - users are expected
@@ -613,132 +371,24 @@ class Puzzle:
             print(colored(message, color=color))
         return response
 
-    def _check_already_solved(self, guess, part):
-        # if you submit an answer on a puzzle which you've already solved, even if your
-        # answer is correct, you get a sort of cryptic/confusing message back from the
-        # server. this helper method prevents getting that.
-        try:
-            answer = self._get_answer(part=part)
-            if answer == "":
-                return None
-        except PuzzleUnsolvedError:
-            return None
-        msg = f"Part {part} already solved"
-        if answer == guess:
-            msg += f" with same answer: {answer}"
-        else:
-            msg += f" with different answer: {answer}"
-            msg = colored(msg, "red")
-        return msg
-
-    def _save_correct_answer(self, value, part):
-        # cache the correct answers so that we know not to submit again
-        path = getattr(self, f"answer_{part}_path")
-        txt = value.strip()
-        msg = "saving"
-        if path.is_file():
-            prev = path.read_text(encoding="utf-8")
-            if txt == prev:
-                msg = "the correct answer for %d/%02d part %s was already saved"
-                log.debug(msg, self.year, self.day, part)
-                return
-            msg = "overwriting"
-        msg += " the correct answer for %d/%02d part %s: %s"
-        log.info(msg, self.year, self.day, part, txt)
-        _ensure_intermediate_dirs(path)
-        path.write_text(txt, encoding="utf-8")
-
-    def _save_submit_result(self, value, part, message, when):
-        # cache all submission results made by aocd. see the docstring of the
-        # submit_results property for the reasons why.
-        path = self.submit_results_path
-        log.info("saving submit result for %d/%02d part %s", self.year, self.day, part)
-        if path.is_file():
-            data = json.loads(path.read_text(encoding="utf-8"))
-        else:
-            _ensure_intermediate_dirs(path)
-            data = []
-        data.append(
-            {
-                "part": part,
-                "value": value,
-                "when": when,
-                "message": message,
-            }
-        )
-        path.write_text(json.dumps(data, indent=2))
-
-    def _get_answer(self, part):
-        """
-        Note: Answers are only revealed after a correct submission. If you've
-        not already solved the puzzle, PuzzleUnsolvedError will be raised.
-        """
-        if part == "b" and self.day == 25:
-            return ""
-        answer_path = getattr(self, f"answer_{part}_path")
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
-        # check puzzle page for any previously solved answers.
-        # if these were solved by typing into the website directly, rather than using
-        # aocd submit, then our caches might not know about the answers yet.
-        self._request_puzzle_page()
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
-        msg = f"Answer {self.year}-{self.day}{part} is not available"
-        raise PuzzleUnsolvedError(msg)
-
-    def solve(self) -> tuple[AnswerValue, AnswerValue]:
-        """
-        If there is a unique entry-point in the "adventofcode.user" group, load it and
-        invoke it using this puzzle's input data. It is expected to return a tuple of
-        answers for part a and part b, respectively.
-
-        Raise AocdError if there are no entry-points or multiple.
-        """
-        try:
-            [ep] = get_plugins()
-        except ValueError:
-            raise AocdError("Puzzle.solve is only available with unique entry point")
-        f = ep.load()
-        return f(year=self.year, day=self.day, data=self.input_data)
-
-    def solve_for(self, plugin: str) -> tuple[AnswerValue, AnswerValue]:
-        """
-        Load the entry-point from the "adventofcode.user" plugin group with the
-        specified name, and invoke it using this puzzle's input data. The entry-point
-        is expected to return a tuple of answers for part a and part b, respectively.
-
-        Raise AocdError if the named plugin could not be found.
-        """
-        for ep in get_plugins():
-            if ep.name == plugin:
-                break
-        else:
-            raise AocdError(f"No entry point found for {plugin!r}")
-        f = ep.load()
-        return f(year=self.year, day=self.day, data=self.input_data)
-
     @property
-    def url(self) -> str:
-        """A link to the puzzle's description page on adventofcode.com."""
-        return URL.format(year=self.year, day=self.day)
-
-    def view(self) -> None:
-        """Open this puzzle's description page in a new browser tab"""
-        webbrowser.open(self.url)
-
-    @property
-    def my_stats(self) -> dict[PuzzlePart, PuzzleStats]:
+    def submit_results(self) -> list[Submission]:
         """
-        Your personal stats (rank, solve time, score) for this particular puzzle.
-        Raises `PuzzleUnsolvedError` if you haven't actually solved it yet.
+        Record of all previous submissions to adventofcode.com for this user/puzzle.
+        Submissions made by typing answers directly into the website will not be
+        captured here, only submissions made by aocd itself are recorded.
+
+        These previous submissions are cached to prevent submitting answers which are
+        certain to be incorrect (for example, if the server told you that the answer
+        "1234" was too high, then aocd will block you from submitting any higher value
+        like "2468".
+
+        The result of a previous submission made using puzzle answer setters can be
+        seen with puzzle.submit_results[-1].
         """
-        stats = self.user.get_stats(years=[self.year])
-        key = f"{self.year}/{self.day:02d}"
-        if key not in stats:
-            raise PuzzleUnsolvedError
-        result = stats[key]
-        return result
+        if self.submit_results_path.is_file():
+            return json.loads(self.submit_results_path.read_text())
+        return []
 
     def _request_puzzle_page(self):
         # hit the server to get the prose
@@ -776,6 +426,203 @@ class Puzzle:
                     _ensure_intermediate_dirs(self.prose0_path)
                     self.prose0_path.write_text(text, encoding="utf-8")
 
+    @property
+    def answer_a(self) -> str:
+        """
+        The correct answer for the first part of the puzzle. This attribute hides
+        itself if the first part has not yet been solved.
+        """
+        try:
+            return self._get_answer(part="a")
+        except PuzzleUnsolvedError:
+            raise AttributeError("answer_a")
+
+    def solve(self) -> tuple[AnswerValue, AnswerValue]:
+        """
+        If there is a unique entry-point in the "adventofcode.user" group, load it and
+        invoke it using this puzzle's input data. It is expected to return a tuple of
+        answers for part a and part b, respectively.
+
+        Raise AocdError if there are no entry-points or multiple.
+        """
+        try:
+            [ep] = get_plugins()
+        except ValueError:
+            raise AocdError("Puzzle.solve is only available with unique entry point")
+        f = ep.load()
+        return f(year=self.year, day=self.day, data=self.input_data)
+
+    def _repr_pretty_(self, p, cycle):
+        """Hook for IPython's pretty-printer."""
+        if cycle:
+            p.text(repr(self))
+        else:
+            txt = f"<Puzzle({self.year}, {self.day}) at {hex(id(self))} - {self.title}>"
+            p.text(txt)
+
+    def _save_correct_answer(self, value, part):
+        # cache the correct answers so that we know not to submit again
+        path = getattr(self, f"answer_{part}_path")
+        txt = value.strip()
+        msg = "saving"
+        if path.is_file():
+            prev = path.read_text(encoding="utf-8")
+            if txt == prev:
+                msg = "the correct answer for %d/%02d part %s was already saved"
+                log.debug(msg, self.year, self.day, part)
+                return
+            msg = "overwriting"
+        msg += " the correct answer for %d/%02d part %s: %s"
+        log.info(msg, self.year, self.day, part, txt)
+        _ensure_intermediate_dirs(path)
+        path.write_text(txt, encoding="utf-8")
+
+    @property
+    def user(self) -> User:
+        # this is a property to make it clear that it's read-only
+        return self._user
+
+    @staticmethod
+    def all(user: User | None = None) -> t.Iterator[Puzzle]:
+        """
+        Return an iterator over all known puzzles that are currently playable.
+        """
+        for year in count(2015):
+            for day in range(1, 26):
+                puzzle = Puzzle(year, day, user)
+                if datetime.now(tz=AOC_TZ) < puzzle.unlock_time(local=False):
+                    return
+                yield puzzle
+
+    @property
+    def url(self) -> str:
+        """A link to the puzzle's description page on adventofcode.com."""
+        return URL.format(year=self.year, day=self.day)
+
+    def unlock_time(self, local: bool = True) -> datetime:
+        """
+        The time this puzzle unlocked. Might be in the future.
+        If local is True (default), returns a datetime in your local zone.
+        If local is False, returns a datetime in AoC's timezone (i.e. America/New_York)
+        """
+        result = datetime(self.year, 12, self.day, tzinfo=AOC_TZ)
+        if local:
+            localzone = datetime.now().astimezone().tzinfo
+            result = result.astimezone(tz=localzone)
+        return result
+
+    def _coerce_val(self, val):
+        # technically adventofcode.com will only accept strings as answers.
+        # but it's convenient to be able to submit numbers, since many of the answers
+        # are numeric strings. coerce the values to string safely.
+        orig_val = val
+        coerced = False
+        # A user can't be submitting a numpy type if numpy is not installed, so skip
+        # handling of those types
+        with contextlib.suppress(ImportError):
+            import numpy as np
+
+            # "unwrap" arrays that contain a single element
+            if isinstance(val, np.ndarray) and val.size == 1:
+                coerced = True
+                val = val.item()
+            if isinstance(val, (np.integer, np.floating, np.complexfloating)) and val.imag == 0 and val.real.is_integer():
+                coerced = True
+                val = str(int(val.real))
+        if isinstance(val, int):
+            val = str(val)
+        elif isinstance(val, (float, complex)) and val.imag == 0 and val.real.is_integer():
+            coerced = True
+            val = str(int(val.real))
+        elif isinstance(val, bytes):
+            coerced = True
+            val = val.decode()
+        elif isinstance(val, (Decimal, Fraction)):
+            # if val can be represented as an integer ratio where the denominator is 1
+            # val is an integer and val == numerator
+            numerator, denominator = val.as_integer_ratio()
+            if denominator == 1:
+                coerced = True
+                val = str(numerator)
+        if not isinstance(val, str):
+            raise AocdError(f"Failed to coerce {type(orig_val).__name__} value {orig_val!r} for {self.year}/{self.day:02}.")
+        if coerced:
+            log.warning(
+                "coerced %s value %r for %d/%02d to %r",
+                type(orig_val).__name__,
+                orig_val,
+                self.year,
+                self.day,
+                val,
+            )
+        return val
+
+    @property
+    def answered_b(self) -> bool:
+        """Has the second part of this puzzle been solved correctly yet?"""
+        return bool(getattr(self, "answer_b", None))
+
+    @property
+    def answer_b(self) -> str:
+        """
+        The correct answer for the second part of the puzzle. This attribute hides
+        itself if the second part has not yet been solved.
+        """
+        try:
+            return self._get_answer(part="b")
+        except PuzzleUnsolvedError:
+            raise AttributeError("answer_b")
+
+    @property
+    def answers(self) -> tuple[str, str]:
+        """
+        Returns a tuple of the correct answers for this puzzle. Will raise an
+        AttributeError if either part is yet to be solved by the associated user.
+        """
+        return self.answer_a, self.answer_b
+
+    @cached_property
+    def title(self) -> str:
+        """
+        Title of the puzzle, used in the pretty repr (IPython etc) and also displayed
+        by aocd.runner.
+        """
+        prose = self._get_prose()
+        soup = _get_soup(prose)
+        if soup.h2 is None:
+            raise AocdError("heading not found")
+        txt = soup.h2.text
+        prefix = f"--- Day {self.day}: "
+        suffix = " ---"
+        if not txt.startswith(prefix) or not txt.endswith(suffix):
+            raise AocdError(f"unexpected h2 text: {txt}")
+        return txt.removeprefix(prefix).removesuffix(suffix)
+
+    @answers.setter
+    def answers(self, val: tuple[AnswerValue, AnswerValue]) -> None:
+        """
+        Submit both answers at once. Pretty much impossible in practice, unless you've
+        seen the puzzle before.
+        """
+        self.answer_a, self.answer_b = val
+
+    def view(self) -> None:
+        """Open this puzzle's description page in a new browser tab"""
+        webbrowser.open(self.url)
+
+    @property
+    def examples(self) -> list[Example]:
+        """
+        Sample data and answers associated with this puzzle, as a list of
+        `aocd.examples.Example` instances. These are extracted from the puzzle prose
+        html, and they're the same for every user id. This list might be empty (not
+        every puzzle has usable examples), or it might have several examples, but it
+        will usually have one element. The list, and the examples themselves, may be
+        different regardless of whether part b of the puzzle prose has been
+        unlocked (i.e. part a has already been solved correctly).
+        """
+        return self._get_examples()
+
     def _get_prose(self):
         # prefer to return full prose (i.e. part b is solved or unlocked)
         # prefer to return prose with answers from same the user id as self.user.id
@@ -799,6 +646,142 @@ class Puzzle:
                 return path.read_text(encoding="utf-8")
         raise AocdError(f"Could not get prose for {self.year}/{self.day:02d}")
 
+    def answered(self, part: PuzzlePart) -> bool:
+        """Has the specified part of this puzzle been solved correctly yet?"""
+        if part == "a":
+            return bool(getattr(self, "answer_a", None))
+        if part == "b":
+            return bool(getattr(self, "answer_b", None))
+        raise AocdError('part must be "a" or "b"')
+    def __init__(self, year: int, day: int, user: User | None = None) -> None:
+        self.year = year
+        self.day = day
+        if user is None:
+            user = default_user()
+        self._user = user
+        self.input_data_url: str = self.url + "/input"
+        self.submit_url: str = self.url + "/answer"
+        pre = self.user.memo_dir / f"{self.year}_{self.day:02d}"
+        self.input_data_path: Path = pre.with_name(pre.name + "_input.txt")
+        self.answer_a_path: Path = pre.with_name(pre.name + "a_answer.txt")
+        self.answer_b_path: Path = pre.with_name(pre.name + "b_answer.txt")
+        self.submit_results_path: Path = pre.with_name(pre.name + "_post.json")
+        self.prose0_path: Path = AOCD_DATA_DIR / "prose" / (pre.name + "_prose.0.html")
+        self.prose1_path: Path = pre.with_name(pre.name + "_prose.1.html")  # part a solved
+        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
+
+    @answer_a.setter
+    def answer_a(self, val: AnswerValue) -> None:
+        """
+        You can submit your answer to adventofcode.com by setting the answer attribute
+        on a puzzle instance, e.g.
+
+            puzzle.answer_a = "1234"
+
+        The result of the submission will be printed to the terminal. It will only POST
+        to the server if necessary.
+        """
+        val = self._coerce_val(val)
+        if getattr(self, "answer_a", None) == val:
+            return
+        self._submit(value=val, part="a")
+
+    @property
+    def my_stats(self) -> dict[PuzzlePart, PuzzleStats]:
+        """
+        Your personal stats (rank, solve time, score) for this particular puzzle.
+        Raises `PuzzleUnsolvedError` if you haven't actually solved it yet.
+        """
+        stats = self.user.get_stats(years=[self.year])
+        key = f"{self.year}/{self.day:02d}"
+        if key not in stats:
+            raise PuzzleUnsolvedError
+        result = stats[key]
+        return result
+
+    def _get_examples(self, parser_name="reference"):
+        # invoke a named example parser to extract examples from cached prose.
+        # logs warning and returns an empty list if the parser plugin raises an
+        # exception for any reason.
+        try:
+            page = examples.Page.from_raw(html=self._get_prose())
+            parser = _load_example_parser(name=parser_name)
+            if getattr(parser, "uses_real_datas", True):
+                datas = examples._get_unique_real_inputs(self.year, self.day)
+            else:
+                datas = []
+            result = parser(page, datas)
+        except Exception as err:
+            msg = "unable to find example data for %d/%02d (%r)"
+            log.warning(msg, self.year, self.day, err)
+            result = []
+        return result
+
+    def solve_for(self, plugin: str) -> tuple[AnswerValue, AnswerValue]:
+        """
+        Load the entry-point from the "adventofcode.user" plugin group with the
+        specified name, and invoke it using this puzzle's input data. The entry-point
+        is expected to return a tuple of answers for part a and part b, respectively.
+
+        Raise AocdError if the named plugin could not be found.
+        """
+        for ep in get_plugins():
+            if ep.name == plugin:
+                break
+        else:
+            raise AocdError(f"No entry point found for {plugin!r}")
+        f = ep.load()
+        return f(year=self.year, day=self.day, data=self.input_data)
+
+    def _get_answer(self, part):
+        """
+        Note: Answers are only revealed after a correct submission. If you've
+        not already solved the puzzle, PuzzleUnsolvedError will be raised.
+        """
+        if part == "b" and self.day == 25:
+            return ""
+        answer_path = getattr(self, f"answer_{part}_path")
+        if answer_path.is_file():
+            return answer_path.read_text(encoding="utf-8").strip()
+        # check puzzle page for any previously solved answers.
+        # if these were solved by typing into the website directly, rather than using
+        # aocd submit, then our caches might not know about the answers yet.
+        self._request_puzzle_page()
+        if answer_path.is_file():
+            return answer_path.read_text(encoding="utf-8").strip()
+        msg = f"Answer {self.year}-{self.day}{part} is not available"
+        raise PuzzleUnsolvedError(msg)
+
+    @property
+    def input_data(self) -> str:
+        """
+        This puzzle's input data, specific to puzzle.user. It will usually be retrieved
+        from caches, but if this is the first time it was accessed it will be requested
+        from the server and then cached. Note that your puzzle inputs are associated
+        with your user id, and will never change, they're safe to cache indefinitely.
+        """
+        try:
+            # use previously received data, if any existing
+            data = self.input_data_path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            log.debug("input_data cache miss %s", self.input_data_path)
+        else:
+            log.debug("input_data cache hit %s", self.input_data_path)
+            return data.rstrip("\r\n")
+        sanitized = "..." + self.user.token[-4:]
+        log.info("getting data year=%s day=%s token=%s", self.year, self.day, sanitized)
+        response = http.get(self.input_data_url, token=self.user.token)
+        if response.status >= 400:
+            if response.status == 404:
+                raise PuzzleLockedError(f"{self.year}/{self.day:02d} not available yet")
+            log.error("got %s status code token=%s", response.status, sanitized)
+            log.error(response.data.decode(errors="replace"))
+            raise AocdError(f"HTTP {response.status} at {self.input_data_url}")
+        data = response.data.decode()
+        log.info("saving the puzzle input token=%s", sanitized)
+        atomic_write_file(self.input_data_path, data)
+        return data.rstrip("\r\n")
+
     @property
     def easter_eggs(self) -> list[str]:
         """
@@ -813,29 +796,46 @@ class Puzzle:
         eggs = soup.find_all(["span", "em", "code"], class_=None, attrs={"title": bool})
         return eggs
 
-    def unlock_time(self, local: bool = True) -> datetime:
-        """
-        The time this puzzle unlocked. Might be in the future.
-        If local is True (default), returns a datetime in your local zone.
-        If local is False, returns a datetime in AoC's timezone (i.e. America/New_York)
-        """
-        result = datetime(self.year, 12, self.day, tzinfo=AOC_TZ)
-        if local:
-            localzone = datetime.now().astimezone().tzinfo
-            result = result.astimezone(tz=localzone)
-        return result
+    def _save_submit_result(self, value, part, message, when):
+        # cache all submission results made by aocd. see the docstring of the
+        # submit_results property for the reasons why.
+        path = self.submit_results_path
+        log.info("saving submit result for %d/%02d part %s", self.year, self.day, part)
+        if path.is_file():
+            data = json.loads(path.read_text(encoding="utf-8"))
+        else:
+            _ensure_intermediate_dirs(path)
+            data = []
+        data.append(
+            {
+                "part": part,
+                "value": value,
+                "when": when,
+                "message": message,
+            }
+        )
+        path.write_text(json.dumps(data, indent=2))
 
-    @staticmethod
-    def all(user: User | None = None) -> t.Iterator[Puzzle]:
+    @property
+    def answered_a(self) -> bool:
+        """Has the first part of this puzzle been solved correctly yet?"""
+        return bool(getattr(self, "answer_a", None))
+
+    @answer_b.setter
+    def answer_b(self, val: AnswerValue) -> None:
         """
-        Return an iterator over all known puzzles that are currently playable.
+        You can submit your answer to adventofcode.com by setting the answer attribute
+        on a puzzle instance, e.g.
+
+            puzzle.answer_b = "4321"
+
+        The result of the submission will be printed to the terminal. It will only POST
+        to the server if necessary.
         """
-        for year in count(2015):
-            for day in range(1, 26):
-                puzzle = Puzzle(year, day, user)
-                if datetime.now(tz=AOC_TZ) < puzzle.unlock_time(local=False):
-                    return
-                yield puzzle
+        val = self._coerce_val(val)
+        if getattr(self, "answer_b", None) == val:
+            return
+        self._submit(value=val, part="b")
 
 
 def _parse_duration(s):
