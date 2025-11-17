@@ -61,20 +61,6 @@ def main() -> None:
             const="reference",
             help="get the example(s) data, if any",
         )
-    if len(users) > 1:
-        parser.add_argument(
-            "-u",
-            "--user",
-            help=(
-                "gets the data for a particular user.\n"
-                "the known users are:\n"
-                + "\n".join(" - " + u for u in users)
-                + "\nuid may be specified by substring"
-            ),
-            metavar="<id>",
-            choices=users,
-            type=partial(_cli_guess, choices=users),
-        )
     args = parser.parse_args()
     if args.debug:
         logging.basicConfig(level=logging.DEBUG)
@@ -89,27 +75,3 @@ def main() -> None:
     except (KeyError, AttributeError):
         session = None
     parser_name = getattr(args, "example_parser", None)
-    if parser_name:
-        puzzle = Puzzle(year=args.year, day=args.day)
-        examples = puzzle._get_examples(parser_name)
-        if not examples:
-            print(f"no examples available for {args.year}/{args.day:02d}")
-            return
-        w = 80
-        head = f"--- Day {puzzle.day}: {puzzle.title} ---"
-        print(head.center(w, " "))
-        print(puzzle.url.center(w, " "))
-        for i, example in enumerate(examples, start=1):
-            print(f" Example data {i}/{len(examples)} ".center(w, "-"))
-            print(example.input_data)
-            print("-" * w)
-            print("answer_a:", example.answer_a or "-")
-            print("answer_b:", example.answer_b or "-")
-            if example.extra:
-                print("extra:", example.extra)
-            print("-" * w)
-            print()
-            print()
-    else:
-        data = get_data(session=session, day=args.day, year=args.year)
-        print(data)
