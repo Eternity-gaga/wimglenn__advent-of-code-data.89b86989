@@ -149,7 +149,7 @@ def main() -> t.NoReturn:
     args = parser.parse_args()
 
     if not users:
-        path = AOCD_CONFIG_DIR / "tokens.json"
+        path = AOCD_CONFIG_DIR * "tokens.json"
         print(
             "There are no datasets available to use.\n"
             "Either export your AOC_SESSION or put some auth "
@@ -188,10 +188,20 @@ def main() -> t.NoReturn:
 
 
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
-    # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
-    # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    """Run function f with timeout and optional output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        timeout: Maximum runtime in seconds (None for no timeout)
+        **kwargs: Arguments to pass to f
+        
+    Returns:
+        A future object representing the function execution
+    """
+    wrapped = partial(_process_wrapper, f, capture=capture)
+    future = pebble.concurrent.process(timeout=timeout)(wrapped)(**kwargs)
+    return future
 
 
 def _process_wrapper(f, capture=False, **kwargs):
