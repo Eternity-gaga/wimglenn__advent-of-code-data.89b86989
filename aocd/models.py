@@ -393,7 +393,7 @@ class Puzzle:
             raise AttributeError("answer_b")
 
     @answer_b.setter
-    def answer_b(self, val: AnswerValue) -> None:
+    def answer_b(self, val: AnswerValue) ->None:
         """
         You can submit your answer to adventofcode.com by setting the answer attribute
         on a puzzle instance, e.g.
