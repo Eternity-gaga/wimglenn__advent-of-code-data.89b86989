@@ -457,11 +457,6 @@ class Puzzle:
         return []
 
     def _submit(self, value, part, reopen=True, quiet=False):
-        # actual submit logic. not meant to be invoked directly - users are expected
-        # to use aocd.post.submit function, puzzle answer setters, or the aoc.runner
-        # which autosubmits answers by default.
-        if value in {"", b"", None, b"None", "None"}:
-            raise AocdError(f"cowardly refusing to submit non-answer: {value!r}")
         if not isinstance(value, str):
             value = self._coerce_val(value)
         part = str(part).replace("1", "a").replace("2", "b").lower()
@@ -481,45 +476,6 @@ class Puzzle:
                 continue
             if result["message"].startswith("That's the right answer"):
                 if value != result["value"]:
-                    if not quiet:
-                        print(
-                            "aocd will not submit that answer. "
-                            f"At {result['when']} you've previously submitted "
-                            f"{result['value']} and the server responded with:"
-                        )
-                        print(colored(result["message"], "green"))
-                        print(
-                            f"It is certain that {value!r} is incorrect, "
-                            f"because {value!r} != {result['value']!r}."
-                        )
-                    return
-            elif "your answer is too high" in result["message"]:
-                if value_as_int is None or value_as_int > int(result["value"]):
-                    if not quiet:
-                        print(
-                            "aocd will not submit that answer. "
-                            f"At {result['when']} you've previously submitted "
-                            f"{result['value']} and the server responded with:"
-                        )
-                        print(colored(result["message"], "red"))
-                        print(
-                            f"It is certain that {value!r} is incorrect, "
-                            f"because {result['value']!r} was too high."
-                        )
-                    return
-            elif "your answer is too low" in result["message"]:
-                if value_as_int is None or value_as_int < int(result["value"]):
-                    if not quiet:
-                        print(
-                            "aocd will not submit that answer. "
-                            f"At {result['when']} you've previously submitted "
-                            f"{result['value']} and the server responded with:"
-                        )
-                        print(colored(result["message"], "red"))
-                        print(
-                            f"It is certain that {value!r} is incorrect, "
-                            f"because {result['value']!r} was too low."
-                        )
                     return
             if result["value"] != value:
                 continue
@@ -574,16 +530,6 @@ class Puzzle:
                 webbrowser.open(part_b_url)
             if not (self.day == 25 and part == "b"):
                 self._save_correct_answer(value=value, part=part)
-            if self.day == 25 and part == "a":
-                log.debug("checking if got 49 stars already for year %s...", self.year)
-                my_stats = self.user.get_stats(self.year)
-                n_stars = sum(len(val) for val in my_stats.values())
-                if n_stars == 49:
-                    log.info("Got 49 stars already, getting 50th...")
-                    self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
-                else:
-                    rem = 49 - n_stars
-                    log.info("Got %d stars, need %d more for part b", n_stars, rem)
         elif "Did you already complete it" in message:
             color = "yellow"
         elif "That's not the right answer" in message:
@@ -593,24 +539,6 @@ class Puzzle:
             except AttributeError:
                 context = soup.article.text
             log.warning("wrong answer: %s", context)
-        elif "You gave an answer too recently" in message:
-            wait_pattern = r"You have (?:(\d+)m )?(\d+)s left to wait"
-            try:
-                [(minutes, seconds)] = re.findall(wait_pattern, message)
-            except ValueError:
-                log.warning(message)
-                color = "red"
-            else:
-                wait_time = int(seconds)
-                if minutes:
-                    wait_time += 60 * int(minutes)
-                log.info("Waiting %d seconds to autoretry", wait_time)
-                time.sleep(wait_time)
-                return self._submit(value=value, part=part, reopen=reopen, quiet=quiet)
-        else:
-            log.warning("Unrecognised submit message %r", message)
-        if not quiet:
-            print(colored(message, color=color))
         return response
 
     def _check_already_solved(self, guess, part):
