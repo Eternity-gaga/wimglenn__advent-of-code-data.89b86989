@@ -687,7 +687,7 @@ class Puzzle:
         msg = f"Answer {self.year}-{self.day}{part} is not available"
         raise PuzzleUnsolvedError(msg)
 
-    def solve(self) -> tuple[AnswerValue, AnswerValue]:
+    def solve(self) ->tuple[AnswerValue, AnswerValue]:
         """
         If there is a unique entry-point in the "adventofcode.user" group, load it and
         invoke it using this puzzle's input data. It is expected to return a tuple of
@@ -695,10 +695,13 @@ class Puzzle:
 
         Raise AocdError if there are no entry-points or multiple.
         """
-        try:
-            [ep] = get_plugins()
-        except ValueError:
-            raise AocdError("Puzzle.solve is only available with unique entry point")
+        plugins = list(get_plugins())
+        if not plugins:
+            raise AocdError("No entry points found in adventofcode.user group")
+        if len(plugins) > 1:
+            names = [ep.name for ep in plugins]
+            raise AocdError(f"Multiple entry points found: {names}")
+        ep = plugins[0]
         f = ep.load()
         return f(year=self.year, day=self.day, data=self.input_data)
 
