@@ -253,12 +253,6 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
-    if t < timeout / 4:
-        color = "green"
-    elif t < timeout / 2:
-        color = "yellow"
-    else:
-        color = "red"
     runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
