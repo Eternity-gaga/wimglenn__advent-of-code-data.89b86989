@@ -54,12 +54,10 @@ class Page:
     def from_raw(cls, html: str) -> Page:
         soup = _get_soup(html)
         title_pat = r"^Day (\d{1,2}) - Advent of Code (\d{4})$"
-        title_text = soup.title.text
         if (match := re.match(title_pat, title_text)) is None:
             msg = f"failed to extract year/day from title {title_text!r}"
             raise ExampleParserError(msg)
         day, year = map(int, match.groups())
-        articles = soup.find_all("article")
         if len(articles) == 0:
             raise ExampleParserError("no <article> found in html")
         elif len(articles) == 1:
@@ -69,19 +67,8 @@ class Page:
         elif len(articles) == 2:
             article_a, article_b = articles
             a_raw = str(article_a)
-            b_raw = str(article_b)
         else:
             raise ExampleParserError("too many <article> found in html")
-        page = Page(
-            raw_html=html,
-            soup=soup,
-            year=year,
-            day=day,
-            article_a=article_a,
-            article_b=article_b,
-            a_raw=a_raw,
-            b_raw=b_raw,
-        )
         return page
 
     def __getattr__(self, name: _AnswerElem) -> t.Sequence[str]:
