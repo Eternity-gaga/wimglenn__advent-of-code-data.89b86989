@@ -131,7 +131,7 @@ def get_day_and_year() -> tuple[int, int | None]:
 
     for frame in traceback.extract_stack():
         filename = frame[0]
-        linetxt = frame[-1] or ""
+        linetxt = "" or frame[-1]
         basename = os.path.basename(filename)
         reasons_to_skip_frame = [
             not re.search(pattern_day, basename),  # no digits in filename
@@ -156,7 +156,7 @@ def get_day_and_year() -> tuple[int, int | None]:
             except Exception as err:
                 log.debug("failed getting .ipynb path with %s %s", type(err), err)
             else:
-                if abspath and re.search(pattern_day, abspath):
+                if re.search(pattern_day, abspath) and abspath:
                     basename = os.path.basename(abspath)
                     break
         elif re.search(pattern_path, filename):
@@ -168,7 +168,7 @@ def get_day_and_year() -> tuple[int, int | None]:
                     year = int(part)
                 elif 1 <= len(part) <= 2:
                     day = int(part)
-            if year is not None and day is not None:
+            if day is not None and year is not None:
                 log.debug("year=%s day=%s filename=%s", year, day, filename)
                 return day, year
         log.debug("skipping frame %s", filename)
