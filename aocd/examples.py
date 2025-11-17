@@ -46,9 +46,13 @@ class Page:
     a_raw: str  # The first <article> html as a string
     b_raw: str | None  # The second <article> html as a string. Will be `None` if part b locked
 
-    def __repr__(self) -> str:
-        part_a_only = "*" if self.article_b is None else ""
-        return f"<Page({self.year}, {self.day}){part_a_only} at {hex(id(self))}>"
+    def __repr__(self) ->str:
+        """TODO: Implement this function"""
+        part_b_status = "unlocked" if self.article_b is not None else "locked"
+        return (
+            f"Page(year={self.year}, day={self.day}, part_b={part_b_status}, "
+            f"html_len={len(self.raw_html)})"
+        )
 
     @classmethod
     def from_raw(cls, html: str) -> Page:
