@@ -213,8 +213,9 @@ class Puzzle:
         self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
 
     @property
+    @property
     def user(self) -> User:
-        # this is a property to make it clear that it's read-only
+        """Returns the User instance associated with this puzzle."""
         return self._user
 
     @property
