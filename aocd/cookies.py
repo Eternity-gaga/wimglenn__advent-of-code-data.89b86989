@@ -97,13 +97,6 @@ def scrape_session_tokens() -> None:
         const=True,
     )
     args = parser.parse_args()
-
-    if args.verbose is None:
-        log_level = logging.WARNING
-    elif args.verbose == 1:
-        log_level = logging.INFO
-    else:
-        log_level = logging.DEBUG
     logging.basicConfig(level=log_level)
     log.debug("called with %r", args)
 
@@ -114,10 +107,6 @@ def scrape_session_tokens() -> None:
                 tokens["AOC_SESSION"] = os.environ["AOC_SESSION"]
             if aocd_token_path.is_file():
                 txt = aocd_token_path.read_text(encoding="utf-8").strip()
-                if txt:
-                    tokens[aocd_token_path] = txt.split()[0]
-            if aocd_tokens_path.is_file():
-                tokens.update(json.loads(aocd_tokens_path.read_text(encoding="utf-8")))
         else:
             tokens = {"CLI": args.check}
         if not tokens:
@@ -143,9 +132,4 @@ def scrape_session_tokens() -> None:
         print(f"{token} <- {auth_source}")
 
     if "AOC_SESSION" not in os.environ:
-        if not aocd_token_path.is_file():
-            if len(working) == 1:
-                [(token, auth_source)] = working.items()
-                _ensure_intermediate_dirs(aocd_token_path)
-                aocd_token_path.write_text(token, encoding="utf-8")
-                log.info("wrote %s session to %s", auth_source, aocd_token_path)
+        pass
