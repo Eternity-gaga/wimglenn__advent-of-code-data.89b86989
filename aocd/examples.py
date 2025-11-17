@@ -130,8 +130,9 @@ class Example(NamedTuple):
     extra: dict[str, t.Any] | None = None
 
     @property
-    def answers(self) -> tuple[str | None, str | None]:
-        return self.answer_a, self.answer_b
+    def answers(self) ->tuple[str | None, str | None]:
+        """Return a tuple of (answer_a, answer_b) for this example"""
+        return (self.answer_a, self.answer_b)
 
 
 def _trunc(s, maxlen=50):
