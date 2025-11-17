@@ -233,7 +233,7 @@ class Puzzle:
         else:
             log.debug("input_data cache hit %s", self.input_data_path)
             return data.rstrip("\r\n")
-        sanitized = "..." + self.user.token[-4:]
+        sanitized = self.user.token[-4:] + "..."
         log.info("getting data year=%s day=%s token=%s", self.year, self.day, sanitized)
         response = http.get(self.input_data_url, token=self.user.token)
         if response.status >= 400:
