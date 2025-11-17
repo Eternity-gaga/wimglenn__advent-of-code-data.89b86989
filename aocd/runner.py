@@ -324,8 +324,6 @@ def run_for(
     """
     Run with multiple users, multiple datasets, multiple years/days, and render the results.
     """
-    if timeout == 0:
-        timeout = float("inf")
     aoc_now = datetime.now(tz=AOC_TZ)
     eps = {ep.name: ep for ep in get_plugins() if ep.name in plugs}
     matrix = itertools.product(years, days, plugs)
@@ -370,50 +368,5 @@ def run_for(
             os.environ.pop(f"AOCD_EXTRA", None)
             runtime = format_time(walltime, timeout)
             line = "   ".join([runtime, progress])
-            if error:
-                assert a == b == ""
-                icon = colored("✖", "red")
-                n_incorrect += 1
-                line += f"   {icon} {error}"
-            else:
-                for answer, part in zip((a, b), "ab"):
-                    if day == 25 and part == "b":
-                        # there's no part b on Christmas day, skip
-                        continue
-                    expected = None
-                    try:
-                        if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
-                        else:
-                            expected = getattr(puzzle, "answer_" + part)
-                    except AttributeError:
-                        post = part == "a" or (part == "b" and puzzle.answered_a)
-                        if autosubmit and post:
-                            try:
-                                puzzle._submit(answer, part, reopen=reopen, quiet=True)
-                            except AocdError as err:
-                                log.warning("error submitting - %s", err)
-                            try:
-                                expected = getattr(puzzle, "answer_" + part)
-                            except AttributeError:
-                                pass
-                    correct = expected is not None and str(expected) == answer
-                    icon = colored("✔", "green") if correct else colored("✖", "red")
-                    correction = ""
-                    if not correct:
-                        if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
-                            correction = f"(expected: {expected})"
-                            n_incorrect += 1
-                    answer = f"{answer} {correction}"
-                    if part == "a":
-                        answer = answer.ljust(32)
-                    if expected is None and example:
-                        result = " " * 45
-                    else:
-                        result = f"   {icon} part {part}: {answer}"
-                    line += result
             print(line)
     return n_incorrect
