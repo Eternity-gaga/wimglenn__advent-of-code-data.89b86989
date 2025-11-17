@@ -68,8 +68,7 @@ def main() -> None:
             help=(
                 "gets the data for a particular user.\n"
                 "the known users are:\n"
-                + "\n".join(" - " + u for u in users)
-                + "\nuid may be specified by substring"
+                + "\n".join(" - " + u for u in users) + "\nuid may be specified by substring"
             ),
             metavar="<id>",
             choices=users,
