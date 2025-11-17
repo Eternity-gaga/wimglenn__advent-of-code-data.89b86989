@@ -39,72 +39,51 @@ USER_AGENT = f"github.com/wimglenn/advent-of-code-data v{_v} by hey@wimglenn.com
 
 
 class HttpClient:
-    # every request to adventofcode.com goes through this wrapper
-    # so that we can put in user agent header, rate-limit, etc.
-    # aocd users should not need to use this class directly.
-
     pool_manager: urllib3.PoolManager
-    req_count: dict[t.Literal["GET", "POST"], int]
+    req_count: dict[t.Literal['GET', 'POST'], int]
 
     def __init__(self) -> None:
-        proxy_url = os.environ.get('http_proxy') or os.environ.get('https_proxy')
-        if proxy_url:
-            self.pool_manager = urllib3.ProxyManager(proxy_url, headers={"User-Agent": USER_AGENT})
-        else:
-            self.pool_manager = urllib3.PoolManager(headers={"User-Agent": USER_AGENT})
-        self.req_count = {"GET": 0, "POST": 0}
-        self._max_t = 3.0
-        self._cooloff = 0.16
-        self._history = deque([time.time() - self._max_t] * 4, maxlen=4)
+        """Initialize HTTP client with connection pool and request counters"""
+        self.pool_manager = urllib3.PoolManager()
+        self.req_count = {'GET': 0, 'POST': 0}
 
     def _limiter(self):
-        now = time.time()
-        t0 = self._history[0]
-        if now - t0 < self._max_t:
-            # made 4 requests within 3 seconds - you're past the speed limit
-            # of 1 req/second and will get a delay of 160ms initially, then
-            # increasing exponentially on subsequent occasions. implemented
-            # at the AoC author's request:
-            #   https://github.com/wimglenn/advent-of-code-data/issues/59
-            msg = (
-                "you're being rate-limited - slow down on the requests! "
-                "see https://github.com/wimglenn/advent-of-code-data/issues/59 "
-                "(delay=%.02fs)"
-            )
-            log.warning(msg, self._cooloff)
-            time.sleep(self._cooloff)
-            self._cooloff *= 2  # double it for repeat offenders
-            self._cooloff = min(self._cooloff, 10)
-        self._history.append(now)
+        """Simple rate limiter to prevent overwhelming the server"""
+        time.sleep(0.1)  # 100ms between requests
 
-    def get(
-        self, url: str, token: str | None = None, redirect: bool = True
-    ) -> urllib3.BaseHTTPResponse:
-        # getting user inputs, puzzle prose, etc
-        if token is None:
-            headers = self.pool_manager.headers
-        else:
-            headers = self.pool_manager.headers | {"Cookie": f"session={token}"}
+    def get(self, url: str, token: (str | None) = None, redirect: bool = True
+            ) -> urllib3.BaseHTTPResponse:
+        """Make a GET request to the specified URL with optional token"""
         self._limiter()
-        resp = self.pool_manager.request("GET", url, headers=headers, redirect=redirect)
-        self.req_count["GET"] += 1
-        return resp
-
-    def post(
-        self, url: str, token: str, fields: t.Mapping[str, str]
-    ) -> urllib3.BaseHTTPResponse:
-        # submitting answers
-        headers = self.pool_manager.headers | {"Cookie": f"session={token}"}
-        self._limiter()
-        resp = self.pool_manager.request_encode_body(
-            method="POST",
-            url=url,
-            fields=fields,
+        headers = {'User-Agent': USER_AGENT}
+        if token is not None:
+            headers['Cookie'] = f'session={token}'
+        
+        self.req_count['GET'] += 1
+        return self.pool_manager.request(
+            'GET',
+            url,
             headers=headers,
-            encode_multipart=False,
+            redirect=redirect
         )
-        self.req_count["POST"] += 1
-        return resp
+
+    def post(self, url: str, token: str, fields: t.Mapping[str, str]
+            ) -> urllib3.BaseHTTPResponse:
+        """Make a POST request to the specified URL with token and form fields"""
+        self._limiter()
+        headers = {
+            'User-Agent': USER_AGENT,
+            'Cookie': f'session={token}',
+            'Content-Type': 'application/x-www-form-urlencoded'
+        }
+        
+        self.req_count['POST'] += 1
+        return self.pool_manager.request(
+            'POST',
+            url,
+            fields=fields,
+            headers=headers
+        )
 
 
 http: HttpClient = HttpClient()
