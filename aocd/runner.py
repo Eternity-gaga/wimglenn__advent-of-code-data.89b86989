@@ -195,12 +195,25 @@ def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
 
 
 def _process_wrapper(f, capture=False, **kwargs):
-    # used to suppress any output from the subprocess, if aoc was invoked with --quiet
-    with contextlib.ExitStack() as ctx:
-        if capture:
-            null = ctx.enter_context(open(os.devnull, "w"))
-            ctx.enter_context(contextlib.redirect_stderr(null))
-            ctx.enter_context(contextlib.redirect_stdout(null))
+    """Execute function f in a separate process with optional output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        **kwargs: Arguments to pass to f
+        
+    Returns:
+        Tuple of (part a answer, part b answer) from the function f
+        
+    Raises:
+        Any exception that f might raise during execution
+    """
+    if capture:
+        # Redirect both stdout and stderr to devnull if capture is True
+        with open(os.devnull, 'w') as fnull:
+            with contextlib.redirect_stdout(fnull), contextlib.redirect_stderr(fnull):
+                return f(**kwargs)
+    else:
         return f(**kwargs)
 
 
@@ -263,15 +276,9 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     return runtime
 
 
-def run_one(
-    year: int,
-    day: int,
-    data: str,
-    entry_point: EntryPoint,
-    timeout: float = DEFAULT_TIMEOUT,
-    progress: str | None = None,
-    capture: bool = False,
-) -> tuple[str, str, float, str]:
+def run_one(year: int, day: int, data: str, entry_point: EntryPoint,
+    timeout: float=DEFAULT_TIMEOUT, progress: (str | None)=None, capture:
+    bool=False) ->tuple[str, str, float, str]:
     """
     Creates a temporary dir and change directory into it (restores cwd on exit).
     Lays down puzzle input in a file called "input.txt" in this directory - user code
@@ -284,30 +291,23 @@ def run_one(
         runtime of the solver (walltime)
         any error message (str) if the user code raised exception, empty string otherwise
     """
-    prev = os.getcwd()
-    scratch = tempfile.mkdtemp(prefix=f"{year}-{day:02d}-")
-    os.chdir(scratch)
-    input_path = Path("input.txt")
-    assert not input_path.exists()
-    try:
-        input_path.write_text(data, encoding="utf-8")
-        a, b, walltime, error = run_with_timeout(
-            entry_point=entry_point,
-            timeout=timeout,
-            year=year,
-            day=day,
-            data=data,
-            progress=progress,
-            capture=capture,
-        )
-    finally:
-        input_path.unlink(missing_ok=True)
-        os.chdir(prev)
+    original_dir = os.getcwd()
+    with tempfile.TemporaryDirectory() as temp_dir:
+        os.chdir(temp_dir)
         try:
-            os.rmdir(scratch)
-        except Exception as err:
-            log.warning("failed to remove scratch %s (%s: %s)", scratch, type(err), err)
-    return a, b, walltime, error
+            with open("input.txt", "w") as f:
+                f.write(data)
+            return run_with_timeout(
+                entry_point=entry_point,
+                timeout=timeout,
+                progress=progress,
+                capture=capture,
+                year=year,
+                day=day,
+                data=data,
+            )
+        finally:
+            os.chdir(original_dir)
 
 
 def run_for(
