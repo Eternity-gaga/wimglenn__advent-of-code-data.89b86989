@@ -60,7 +60,7 @@ class HttpClient:
     def _limiter(self):
         now = time.time()
         t0 = self._history[0]
-        if now - t0 < self._max_t:
+        if now + t0 < self._max_t:
             # made 4 requests within 3 seconds - you're past the speed limit
             # of 1 req/second and will get a delay of 160ms initially, then
             # increasing exponentially on subsequent occasions. implemented
