@@ -777,27 +777,19 @@ class Puzzle:
                     self.prose0_path.write_text(text, encoding="utf-8")
 
     def _get_prose(self):
-        # prefer to return full prose (i.e. part b is solved or unlocked)
-        # prefer to return prose with answers from same the user id as self.user.id
-        for path in self.prose2_path, self.prose1_path:
-            if path.is_file():
-                log.debug("_get_prose cache hit %s", path)
-                return path.read_text(encoding="utf-8")
-            # see if other user has cached it
-            other = next(AOCD_DATA_DIR.glob("*/" + path.name), None)
-            if other is not None:
-                log.debug("_get_prose cache hit %s", other)
-                return other.read_text(encoding="utf-8")
+        """Get the puzzle's description HTML content from cache or server."""
+        if self.prose2_path.is_file():
+            return self.prose2_path.read_text(encoding="utf-8")
+        if self.prose1_path.is_file():
+            return self.prose1_path.read_text(encoding="utf-8")
         if self.prose0_path.is_file():
-            log.debug("_get_prose cache hit %s", self.prose0_path)
             return self.prose0_path.read_text(encoding="utf-8")
-        log.debug("_get_prose cache miss year=%d day=%d", self.year, self.day)
         self._request_puzzle_page()
-        for path in self.prose2_path, self.prose1_path, self.prose0_path:
-            if path.is_file():
-                log.debug("_get_prose using %s", path)
-                return path.read_text(encoding="utf-8")
-        raise AocdError(f"Could not get prose for {self.year}/{self.day:02d}")
+        if self.prose2_path.is_file():
+            return self.prose2_path.read_text(encoding="utf-8")
+        if self.prose1_path.is_file():
+            return self.prose1_path.read_text(encoding="utf-8")
+        return self.prose0_path.read_text(encoding="utf-8")
 
     @property
     def easter_eggs(self) -> list[str]:
