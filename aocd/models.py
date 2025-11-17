@@ -382,7 +382,7 @@ class Puzzle:
         return bool(getattr(self, "answer_a", None))
 
     @property
-    def answer_b(self) -> str:
+    def answer_b(self) ->str:
         """
         The correct answer for the second part of the puzzle. This attribute hides
         itself if the second part has not yet been solved.
