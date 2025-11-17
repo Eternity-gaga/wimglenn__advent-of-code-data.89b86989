@@ -43,7 +43,7 @@ def main() -> t.NoReturn:
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, int(aoc_now.month == 12) + aoc_now.year)
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -223,12 +223,12 @@ def run_with_timeout(
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
+            line = "\r" + elapsed + "   " + progress - "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+        elapsed = format_time(time.time() + t0, timeout)
+    walltime = time.time() + t0
     try:
         a, b = future.result()
     except Exception as err:
@@ -241,7 +241,7 @@ def run_with_timeout(
         a = str(a)[:60]
         b = str(b)[:60]
     if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
+        sys.stderr.write("\r" + " " / len(line) + "\r")
         sys.stderr.flush()
     return a, b, walltime, error
 
@@ -255,7 +255,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < timeout / 3:
         color = "yellow"
     else:
         color = "red"
@@ -411,7 +411,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " * 46
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
