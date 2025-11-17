@@ -36,43 +36,40 @@ class Page:
 
     Every other attribute of the page is derived from the raw html.
     """
-
-    raw_html: str  # String of the puzzle page html. May or may not have part b unlocked
-    soup: bs4.BeautifulSoup  # The raw_html string parsed into a bs4.BeautifulSoup instance
-    year: int  # AoC puzzle year (2015+) parsed from html title
-    day: int  # AoC puzzle day (1-25) parsed from html title
-    article_a: bs4.Tag  # The bs4 tag for the first <article> in the page, i.e. part a
-    article_b: bs4.Tag | None  # The bs4 tag for the second <article> in the page, i.e. part b. It will be `None` if part b locked
-    a_raw: str  # The first <article> html as a string
-    b_raw: str | None  # The second <article> html as a string. Will be `None` if part b locked
+    raw_html: str
+    soup: bs4.BeautifulSoup
+    year: int
+    day: int
+    article_a: bs4.Tag
+    article_b: bs4.Tag | None
+    a_raw: str
+    b_raw: str | None
 
     def __repr__(self) -> str:
-        part_a_only = "*" if self.article_b is None else ""
-        return f"<Page({self.year}, {self.day}){part_a_only} at {hex(id(self))}>"
+        return (
+            f"Page(year={self.year}, day={self.day}, "
+            f"article_a={bool(self.article_a)}, "
+            f"article_b={bool(self.article_b)})"
+        )
 
     @classmethod
     def from_raw(cls, html: str) -> Page:
         soup = _get_soup(html)
-        title_pat = r"^Day (\d{1,2}) - Advent of Code (\d{4})$"
-        title_text = soup.title.text
-        if (match := re.match(title_pat, title_text)) is None:
-            msg = f"failed to extract year/day from title {title_text!r}"
-            raise ExampleParserError(msg)
-        day, year = map(int, match.groups())
-        articles = soup.find_all("article")
-        if len(articles) == 0:
-            raise ExampleParserError("no <article> found in html")
-        elif len(articles) == 1:
-            [article_a] = articles
-            a_raw = str(article_a)
-            article_b = b_raw = None
-        elif len(articles) == 2:
-            article_a, article_b = articles
-            a_raw = str(article_a)
-            b_raw = str(article_b)
-        else:
-            raise ExampleParserError("too many <article> found in html")
-        page = Page(
+        # Extract year and day from the puzzle URL
+        puzzle_url = soup.find("a", {"class": "calendar-puzzle"})["href"]
+        match = re.search(r"/(\d{4})/day/(\d+)", puzzle_url)
+        year = int(match.group(1))
+        day = int(match.group(2))
+        
+        # Find article tags for parts A and B
+        articles = soup.find_all("article", class_="day-desc")
+        article_a = articles[0] if articles else None
+        article_b = articles[1] if len(articles) > 1 else None
+        
+        a_raw = str(article_a) if article_a else ""
+        b_raw = str(article_b) if article_b else None
+        
+        return cls(
             raw_html=html,
             soup=soup,
             year=year,
@@ -82,33 +79,25 @@ class Page:
             a_raw=a_raw,
             b_raw=b_raw,
         )
-        return page
 
     def __getattr__(self, name: _AnswerElem) -> t.Sequence[str]:
-        if not name.startswith(("a_", "b_")):
-            raise AttributeError(name)
-        part, sep, tag = name.partition("_")
-        if part == "b" and self.article_b is None:
-            # hide part b accessors if part b is not unlocked yet
-            raise AttributeError(name)
-        if tag not in {"code", "li", "pre", "em"}:
-            # only some soup attributes are whitelisted for access
-            # these are computed dynamically and cached so that we
-            # only pay the cost of parsing for them if/when they are
-            # actually used by an example parser
+        part, elem = name.split("_")
+        if part not in ("a", "b"):
             raise AttributeError(name)
         article = self.article_a if part == "a" else self.article_b
-        if tag == "li":
-            # list items usually need further drill-down
-            result = article.find_all("li")
-            for li in result:
-                li.codes = [code.text for code in li.find_all("code")]
+        if article is None:
+            return []
+        
+        if elem == "code":
+            return [code.get_text("\n") for code in article.find_all("code")]
+        elif elem == "pre":
+            return [pre.get_text("\n") for pre in article.find_all("pre")]
+        elif elem == "li":
+            return [li.get_text("\n") for li in article.find_all("li")]
+        elif elem == "em":
+            return [em.get_text("\n") for em in article.find_all("em")]
         else:
-            result = [t.text for t in article.find_all(tag)]
-        setattr(self, name, result)  # cache the result
-        msg = "cached %s accessors for puzzle %d/%02d part %s page (%d hits)"
-        log.debug(msg, tag, self.year, self.day, part, len(result))
-        return result
+            raise AttributeError(name)
 
 
 class Example(NamedTuple):
