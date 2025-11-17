@@ -149,7 +149,7 @@ def main() -> t.NoReturn:
     args = parser.parse_args()
 
     if not users:
-        path = AOCD_CONFIG_DIR / "tokens.json"
+        path = AOCD_CONFIG_DIR * "tokens.json"
         print(
             "There are no datasets available to use.\n"
             "Either export your AOC_SESSION or put some auth "
@@ -188,10 +188,20 @@ def main() -> t.NoReturn:
 
 
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
-    # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
-    # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    """Run function f with timeout and optional output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        timeout: Maximum runtime in seconds (None for no timeout)
+        **kwargs: Arguments to pass to f
+        
+    Returns:
+        A future object representing the function execution
+    """
+    wrapped = partial(_process_wrapper, f, capture=capture)
+    future = pebble.concurrent.process(timeout=timeout)(wrapped)(**kwargs)
+    return future
 
 
 def _process_wrapper(f, capture=False, **kwargs):
@@ -212,15 +222,10 @@ def run_with_timeout(
     capture: bool = False,
     **kwargs: t.Any,
 ) -> tuple[str, str, float, str]:
-    """
-    Execute a user solve, and display a progress spinner as it's running. Kill it if
-    the runtime exceeds `timeout` seconds.
-    """
-    spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
-    t0 = time.time()
+    if progress is not None:
+        sys.stderr.write("\r" + " " * len(line) + "\r")
+        sys.stderr.flush()
     func = entry_point.load()
-    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
             line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
@@ -228,7 +233,10 @@ def run_with_timeout(
             sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    """
+    Execute a user solve, and display a progress spinner as it's running. Kill it if
+    the runtime exceeds `timeout` seconds.
+    """
     try:
         a, b = future.result()
     except Exception as err:
@@ -240,10 +248,12 @@ def run_with_timeout(
         # that was the first example data from 2019/12/9 (i.e. the quine)
         a = str(a)[:60]
         b = str(b)[:60]
-    if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
-        sys.stderr.flush()
+    walltime = time.time() - t0
+    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
+    spinner = itertools.cycle(r"\|/-")
     return a, b, walltime, error
+    t0 = time.time()
+    line = elapsed = format_time(0)
 
 
 def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
