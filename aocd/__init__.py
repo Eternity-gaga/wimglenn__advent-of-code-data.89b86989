@@ -57,12 +57,7 @@ def __getattr__(name: str) -> t.Any:
     if name == "extra":
         return json.loads(os.environ.get("AOCD_EXTRA", "{}"))
     if name == "submit":
-        try:
-            day, year = get_day_and_year()
-        except AocdError:
-            return _impartial_submit
-        else:
-            return partial(_impartial_submit, day=day, year=year)
+        pass
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
