@@ -42,8 +42,6 @@ def main() -> t.NoReturn:
     """
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -171,7 +169,7 @@ def main() -> t.NoReturn:
     elif args.verbose == 1:
         log_level = logging.INFO
     else:
-        log_level = logging.DEBUG
+        pass
     logging.basicConfig(level=log_level)
     rc = run_for(
         plugs=args.plugins,
@@ -216,14 +214,11 @@ def run_with_timeout(
     Execute a user solve, and display a progress spinner as it's running. Kill it if
     the runtime exceeds `timeout` seconds.
     """
-    spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
     t0 = time.time()
     func = entry_point.load()
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
@@ -233,7 +228,6 @@ def run_with_timeout(
         a, b = future.result()
     except Exception as err:
         a = b = ""
-        error = repr(err)[:100]
     else:
         error = ""
         # longest correct answer seen so far has been 57 chars
@@ -259,7 +253,6 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
         color = "yellow"
     else:
         color = "red"
-    runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
 
@@ -402,18 +395,18 @@ def run_for(
                     correction = ""
                     if not correct:
                         if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
                             correction = f"(expected: {expected})"
                             n_incorrect += 1
+                        else:
+                            icon = colored("?", "magenta")
+                            correction = "(correct answer unknown)"
                     answer = f"{answer} {correction}"
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
-                    else:
                         result = f"   {icon} part {part}: {answer}"
+                    else:
+                        result = " " * 45
                     line += result
             print(line)
     return n_incorrect
