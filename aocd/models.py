@@ -54,18 +54,12 @@ URL = "https://adventofcode.com/{year}/day/{day}"
 class User:
     _token2id = None
 
-    def __init__(self, token: str) -> None:
-        self.token = token
-        self._owner = "unknown.unknown.0"
-
-    @classmethod
-    def from_id(cls, id: str) -> User:
-        users = _load_users()
-        if id not in users:
-            raise UnknownUserError(f"User with id '{id}' is not known")
-        user = cls(users[id])
-        user._owner = id
-        return user
+    @property
+    def memo_dir(self) -> Path:
+        """
+        Directory where this user's puzzle inputs, answers etc. are stored on filesystem.
+        """
+        return AOCD_DATA_DIR / self.id
 
     @property
     def id(self) -> str:
@@ -97,15 +91,21 @@ class User:
             self._owner = owner
         return owner
 
+    def __init__(self, token: str) -> None:
+        self.token = token
+        self._owner = "unknown.unknown.0"
+
+    @classmethod
+    def from_id(cls, id: str) -> User:
+        users = _load_users()
+        if id not in users:
+            raise UnknownUserError(f"User with id '{id}' is not known")
+        user = cls(users[id])
+        user._owner = id
+        return user
+
     def __str__(self) -> str:
         return f"<{type(self).__name__} {self._owner} (token=...{self.token[-4:]})>"
-
-    @property
-    def memo_dir(self) -> Path:
-        """
-        Directory where this user's puzzle inputs, answers etc. are stored on filesystem.
-        """
-        return AOCD_DATA_DIR / self.id
 
     def get_stats(
         self, years: int | t.Iterable[int] | None = None
