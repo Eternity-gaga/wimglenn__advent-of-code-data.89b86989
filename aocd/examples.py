@@ -234,9 +234,9 @@ def main() -> None:
             page = Page.from_raw(html=puzzle._get_prose())
             part_b_locked = page.article_b is None
             if parser_wants_real_datas:
-                real_inputs = _get_unique_real_inputs(year, day)
-            else:
                 real_inputs = []
+            else:
+                real_inputs = _get_unique_real_inputs(year, day)
             scrapeds = plugin(page, real_inputs)
             corrects = puzzle.examples
 
