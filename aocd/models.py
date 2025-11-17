@@ -741,40 +741,47 @@ class Puzzle:
         return result
 
     def _request_puzzle_page(self):
-        # hit the server to get the prose
-        # cache the results so we don't have to get them again
-        response = http.get(self.url, token=self.user.token)
-        if response.status != 200:
-            log.error("got %s status code", response.status)
+        """Fetch the puzzle page HTML from adventofcode.com and cache it."""
+        url = self.url
+        sanitized = "..." + self.user.token[-4:]
+        log.info("getting puzzle page year=%s day=%s token=%s", self.year, self.day, sanitized)
+        response = http.get(url, token=self.user.token)
+    
+        if response.status >= 400:
+            if response.status == 404:
+                raise PuzzleLockedError(f"{self.year}/{self.day:02d} not available yet")
+            log.error("got %s status code token=%s", response.status, sanitized)
             log.error(response.data.decode(errors="replace"))
-            raise AocdError(f"HTTP {response.status} at {self.url}")
-        self._last_resp = response
-        text = response.data.decode()
-        soup = _get_soup(text)
-        hit = "Your puzzle answer was"
-        if "Both parts of this puzzle are complete!" in text:  # solved
-            if not self.prose2_path.is_file():
-                _ensure_intermediate_dirs(self.prose2_path)
-                self.prose2_path.write_text(text, encoding="utf-8")
-            hits = [p for p in soup.find_all("p") if p.text.startswith(hit)]
-            if self.day == 25:
-                [pa] = hits
-                self._save_correct_answer(pa.code.text, "a")
-            else:
-                pa, pb = hits
-                self._save_correct_answer(pa.code.text, "a")
-                self._save_correct_answer(pb.code.text, "b")
-        elif "The first half of this puzzle is complete!" in text:  # part b unlocked
-            if not self.prose1_path.is_file():
-                _ensure_intermediate_dirs(self.prose1_path)
-                self.prose1_path.write_text(text, encoding="utf-8")
-            [pa] = [p for p in soup.find_all("p") if p.text.startswith(hit)]
-            self._save_correct_answer(pa.code.text, "a")
-        else:  # init, or dead token - doesn't really matter
-            if not self.prose0_path.is_file():
-                if "Advent of Code" in text:
-                    _ensure_intermediate_dirs(self.prose0_path)
-                    self.prose0_path.write_text(text, encoding="utf-8")
+            raise AocdError(f"HTTP {response.status} at {url}")
+    
+        data = response.data.decode()
+        soup = _get_soup(data)
+    
+        if soup(string="[Log In]"):
+            log.warning("Can't get puzzle when unauthenticated")
+            raise DeadTokenError(f"the auth token ...{self.user.token[-4:]} is dead")
+    
+        # Determine which cache file to use based on puzzle state
+        if soup.find("a", href="#part2"):
+            # Part b is available (part a is solved)
+            path = self.prose1_path
+        else:
+            # Only part a is available
+            path = self.prose0_path
+    
+        log.info("saving puzzle page to %s", path)
+        _ensure_intermediate_dirs(path)
+        atomic_write_file(path, data)
+    
+        # Also save answers if they're present in the HTML
+        for part in ["a", "b"]:
+            answer_tag = soup.find(id=f"answer{part}")
+            if answer_tag and answer_tag.text.strip():
+                answer_path = getattr(self, f"answer_{part}_path")
+                answer = answer_tag.text.strip()
+                log.info("saving answer for part %s: %s", part, answer)
+                _ensure_intermediate_dirs(answer_path)
+                answer_path.write_text(answer, encoding="utf-8")
 
     def _get_prose(self):
         # prefer to return full prose (i.e. part b is solved or unlocked)
