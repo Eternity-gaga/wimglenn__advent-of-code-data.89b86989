@@ -222,10 +222,6 @@ def run_with_timeout(
     func = entry_point.load()
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
