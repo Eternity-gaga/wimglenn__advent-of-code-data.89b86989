@@ -614,22 +614,18 @@ class Puzzle:
         return response
 
     def _check_already_solved(self, guess, part):
-        # if you submit an answer on a puzzle which you've already solved, even if your
-        # answer is correct, you get a sort of cryptic/confusing message back from the
-        # server. this helper method prevents getting that.
+        """Check if this puzzle part has already been solved with the given guess.
+        Returns a message if already solved, or None if submission should proceed."""
         try:
-            answer = self._get_answer(part=part)
-            if answer == "":
-                return None
+            answer = self._get_answer(part)
+            if answer == guess:
+                return (
+                    f"aocd will not submit that answer. You've previously solved "
+                    f"{self.year}/{self.day:02d} part {part} with answer {guess!r}"
+                )
         except PuzzleUnsolvedError:
-            return None
-        msg = f"Part {part} already solved"
-        if answer == guess:
-            msg += f" with same answer: {answer}"
-        else:
-            msg += f" with different answer: {answer}"
-            msg = colored(msg, "red")
-        return msg
+            pass
+        return None
 
     def _save_correct_answer(self, value, part):
         # cache the correct answers so that we know not to submit again
