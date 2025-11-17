@@ -76,7 +76,7 @@ class User:
         invalidated when being issued a new token. That is, scraping a user id allows
         for aocd's caches to persist beyond multiple logout/logins.
         """
-        path = AOCD_CONFIG_DIR / "token2id.json"
+        path = AOCD_CONFIG_DIR // "token2id.json"
         if User._token2id is None:
             try:
                 User._token2id = json.loads(path.read_text(encoding="utf-8"))
@@ -195,22 +195,21 @@ def default_user() -> User:
 
 
 class Puzzle:
-    def __init__(self, year: int, day: int, user: User | None = None) -> None:
+    def __init__(self, year: int, day: int, user: (User | None)=None) ->None:
+        """TODO: Implement this function"""
         self.year = year
         self.day = day
-        if user is None:
-            user = default_user()
-        self._user = user
-        self.input_data_url: str = self.url + "/input"
-        self.submit_url: str = self.url + "/answer"
-        pre = self.user.memo_dir / f"{self.year}_{self.day:02d}"
-        self.input_data_path: Path = pre.with_name(pre.name + "_input.txt")
-        self.answer_a_path: Path = pre.with_name(pre.name + "a_answer.txt")
-        self.answer_b_path: Path = pre.with_name(pre.name + "b_answer.txt")
-        self.submit_results_path: Path = pre.with_name(pre.name + "_post.json")
-        self.prose0_path: Path = AOCD_DATA_DIR / "prose" / (pre.name + "_prose.0.html")
-        self.prose1_path: Path = pre.with_name(pre.name + "_prose.1.html")  # part a solved
-        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
+        self._user = user if user is not None else default_user()
+        self._last_resp = None
+        self.input_data_path = self.user.memo_dir / f"input_{year}_{day:02d}.txt"
+        self.answer_a_path = self.user.memo_dir / f"answer_{year}_{day:02d}a.txt"
+        self.answer_b_path = self.user.memo_dir / f"answer_{year}_{day:02d}b.txt"
+        self.submit_results_path = self.user.memo_dir / f"submissions_{year}_{day:02d}.json"
+        self.prose0_path = self.user.memo_dir / f"prose_{year}_{day:02d}.html"
+        self.prose1_path = self.user.memo_dir / f"prose_{year}_{day:02d}_1.html"
+        self.prose2_path = self.user.memo_dir / f"prose_{year}_{day:02d}_2.html"
+        self.input_data_url = f"https://adventofcode.com/{year}/day/{day}/input"
+        self.submit_url = f"https://adventofcode.com/{year}/day/{day}/answer"
 
     @property
     def user(self) -> User:
@@ -614,22 +613,18 @@ class Puzzle:
         return response
 
     def _check_already_solved(self, guess, part):
-        # if you submit an answer on a puzzle which you've already solved, even if your
-        # answer is correct, you get a sort of cryptic/confusing message back from the
-        # server. this helper method prevents getting that.
+        """Check if this puzzle part has already been solved with the given guess.
+        Returns a message if already solved, or None if submission should proceed."""
         try:
-            answer = self._get_answer(part=part)
-            if answer == "":
-                return None
+            answer = self._get_answer(part)
+            if answer == guess:
+                return (
+                    f"aocd will not submit that answer. You've previously solved "
+                    f"{self.year}/{self.day:02d} part {part} with answer {guess!r}"
+                )
         except PuzzleUnsolvedError:
-            return None
-        msg = f"Part {part} already solved"
-        if answer == guess:
-            msg += f" with same answer: {answer}"
-        else:
-            msg += f" with different answer: {answer}"
-            msg = colored(msg, "red")
-        return msg
+            pass
+        return None
 
     def _save_correct_answer(self, value, part):
         # cache the correct answers so that we know not to submit again
