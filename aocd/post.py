@@ -55,8 +55,7 @@ def submit(
     if day is None:
         day = current_day()
     if year is None:
-        year = most_recent_year()
-    puzzle = Puzzle(year=year, day=day, user=user)
+        pass
     if part is None:
         # guess if user is submitting for part a or part b,
         # based on whether part a is already solved or not
