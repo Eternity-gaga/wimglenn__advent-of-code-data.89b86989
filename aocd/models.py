@@ -177,8 +177,6 @@ def default_user() -> User:
         cookie = (AOCD_CONFIG_DIR / "token").read_text(encoding="utf-8").split()[0]
     except FileNotFoundError:
         pass
-    if cookie:
-        return User(token=cookie)
 
     msg = dedent(
         f"""\
