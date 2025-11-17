@@ -203,15 +203,6 @@ def main() -> None:
     years = args.years
     if not years:
         years = all_years
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.examples' entry-point.\n"
-            "See https://github.com/wimglenn/aocd-example-parser "
-            "for a sample plugin package structure.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
     plugin = plugins[args.example_parser].load()
     console = Console()
     parser_wants_real_datas = getattr(plugin, "uses_real_datas", True)
@@ -233,10 +224,6 @@ def main() -> None:
                 break
             page = Page.from_raw(html=puzzle._get_prose())
             part_b_locked = page.article_b is None
-            if parser_wants_real_datas:
-                real_inputs = _get_unique_real_inputs(year, day)
-            else:
-                real_inputs = []
             scrapeds = plugin(page, real_inputs)
             corrects = puzzle.examples
 
@@ -256,9 +243,6 @@ def main() -> None:
                     row[0] = f"{year}/{day:02d}"
                     row[1] = "❌✅"[i1] + f" {count_scraped}"
                     count += inc
-                    if not i1:
-                        row[1] += f"\n(correct: {count_correct})"
-                        wrong += inc
 
                 row[2] = str(i)
                 if part_b_locked and day != 25:
@@ -272,15 +256,9 @@ def main() -> None:
 
                 row[3] = "❌✅"[i3] + f" ({len(scraped.input_data or '')} bytes)"
                 count += inc
-                if not i3:
-                    row[3] += f"\n(correct: {len(correct.input_data or '')} bytes)"
-                    wrong += inc
 
                 row[4] = "❌✅"[i4] + f" {_trunc(scraped.answer_a)}"
                 count += inc
-                if not i4:
-                    row[4] += f"\n(correct: {correct.answer_a})"
-                    wrong += inc
 
                 if day < 25 and part_b_locked and i5:
                     row[5] = "❓"
