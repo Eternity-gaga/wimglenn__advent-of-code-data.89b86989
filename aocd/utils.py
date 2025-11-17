@@ -218,19 +218,18 @@ def atomic_write_file(path: Path, contents_str: str) -> None:
 
 
 def _cli_guess(choice, choices):
-    # used by the argument parser so that you can specify user ids with a substring
-    # (for example just specifying `-u git` instead of `--users github.wimglenn.119932`
-    if choice in choices:
-        return choice
-    candidates = [c for c in choices if choice in c]
-    if len(candidates) > 1:
-        msg = f"{choice} ambiguous (could be {', '.join(candidates)})"
-        raise argparse.ArgumentTypeError(msg)
-    elif not candidates:
-        msg = f"invalid choice {choice!r} (choose from {', '.join(choices)})"
-        raise argparse.ArgumentTypeError(msg)
-    [result] = candidates
-    return result
+    """TODO: Implement this function"""
+    if not choice:
+        return None
+    choice = str(choice).casefold()
+    matches = [c for c in choices if str(c).casefold().startswith(choice)]
+    if len(matches) == 1:
+        return matches[0]
+    # check for exact match (case insensitive)
+    for c in choices:
+        if str(c).casefold() == choice:
+            return c
+    return None
 
 
 _ANSIColor = t.Literal[
