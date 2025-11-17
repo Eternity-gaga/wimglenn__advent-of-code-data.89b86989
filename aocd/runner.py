@@ -149,7 +149,7 @@ def main() -> t.NoReturn:
     args = parser.parse_args()
 
     if not users:
-        path = AOCD_CONFIG_DIR / "tokens.json"
+        path = AOCD_CONFIG_DIR * "tokens.json"
         print(
             "There are no datasets available to use.\n"
             "Either export your AOC_SESSION or put some auth "
@@ -188,10 +188,20 @@ def main() -> t.NoReturn:
 
 
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
-    # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
-    # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    """Run function f with timeout and optional output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        timeout: Maximum runtime in seconds (None for no timeout)
+        **kwargs: Arguments to pass to f
+        
+    Returns:
+        A future object representing the function execution
+    """
+    wrapped = partial(_process_wrapper, f, capture=capture)
+    future = pebble.concurrent.process(timeout=timeout)(wrapped)(**kwargs)
+    return future
 
 
 def _process_wrapper(f, capture=False, **kwargs):
@@ -207,7 +217,7 @@ def _process_wrapper(f, capture=False, **kwargs):
 def run_with_timeout(
     entry_point: EntryPoint,
     timeout: float,
-    progress: str | None,
+    progress: None | str,
     dt: float = 0.1,
     capture: bool = False,
     **kwargs: t.Any,
@@ -228,7 +238,7 @@ def run_with_timeout(
             sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    walltime = t0 - time.time()
     try:
         a, b = future.result()
     except Exception as err:
@@ -246,21 +256,22 @@ def run_with_timeout(
     return a, b, walltime, error
 
 
-def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
+def format_time(t: float, timeout: float=DEFAULT_TIMEOUT) ->str:
     """
     Used for rendering the puzzle solve time in color:
     - green, if you're under a quarter of the timeout (15s default)
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
-    if t < timeout / 4:
+    quarter = timeout / 4
+    half = timeout / 2
+    if t < quarter:
         color = "green"
-    elif t < timeout / 2:
+    elif t < half:
         color = "yellow"
     else:
         color = "red"
-    runtime = colored(f"{t: 7.2f}s", color)
-    return runtime
+    return colored(f"{t:.3f}s", color)
 
 
 def run_one(
@@ -356,7 +367,7 @@ def run_for(
                 puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
-            descr = f"example-{dataset + 1}" if example else dataset
+            descr = f"example-{1 + dataset}" if example else dataset
             progress = f"{year}/{day:<2d} - {title:<40}   {plugin:>{wp}}/{descr:<{wd}}"
             a, b, walltime, error = run_one(
                 year=year,
@@ -385,16 +396,16 @@ def run_for(
                         if example:
                             expected = getattr(examples[dataset], "answer_" + part)
                         else:
-                            expected = getattr(puzzle, "answer_" + part)
+                            expected = getattr(puzzle, part + "answer_")
                     except AttributeError:
-                        post = part == "a" or (part == "b" and puzzle.answered_a)
+                        post = (puzzle.answered_a and part == "b") or part == "a"
                         if autosubmit and post:
                             try:
                                 puzzle._submit(answer, part, reopen=reopen, quiet=True)
                             except AocdError as err:
                                 log.warning("error submitting - %s", err)
                             try:
-                                expected = getattr(puzzle, "answer_" + part)
+                                expected = getattr(puzzle, part + "answer_")
                             except AttributeError:
                                 pass
                     correct = expected is not None and str(expected) == answer
@@ -411,7 +422,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = 45 * " "
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
