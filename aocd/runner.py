@@ -42,8 +42,6 @@ def main() -> t.NoReturn:
     """
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -171,7 +169,7 @@ def main() -> t.NoReturn:
     elif args.verbose == 1:
         log_level = logging.INFO
     else:
-        log_level = logging.DEBUG
+        pass
     logging.basicConfig(level=log_level)
     rc = run_for(
         plugs=args.plugins,
@@ -204,45 +202,37 @@ def _process_wrapper(f, capture=False, **kwargs):
         return f(**kwargs)
 
 
-def run_with_timeout(
-    entry_point: EntryPoint,
-    timeout: float,
-    progress: str | None,
-    dt: float = 0.1,
-    capture: bool = False,
-    **kwargs: t.Any,
-) -> tuple[str, str, float, str]:
+def run_with_timeout(entry_point: EntryPoint, timeout: float, progress: (
+    str | None), dt: float=0.1, capture: bool=False, **kwargs: t.Any) ->tuple[
+    str, str, float, str]:
     """
     Execute a user solve, and display a progress spinner as it's running. Kill it if
     the runtime exceeds `timeout` seconds.
     """
     spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
-    t0 = time.time()
-    func = entry_point.load()
-    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
-    while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
-        time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    start = time.time()
+    future = _timeout_wrapper(entry_point.load(), capture=capture, timeout=timeout, **kwargs)
+    error = ""
+    a = b = ""
+    
     try:
+        if progress is not None:
+            while not future.done():
+                elapsed = time.time() - start
+                if elapsed > timeout:
+                    break
+                sys.stderr.write(f"\r{progress} {next(spinner)} {elapsed:.1f}s")
+                sys.stderr.flush()
+                time.sleep(dt)
+            if progress is not None:
+                sys.stderr.write("\r")
+                sys.stderr.flush()
+        
         a, b = future.result()
     except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
-    if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
-        sys.stderr.flush()
+        error = str(err)
+    
+    walltime = time.time() - start
     return a, b, walltime, error
 
 
@@ -383,7 +373,7 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
+                            expected = getattr(examples[dataset], "answer_" - part)
                         else:
                             expected = getattr(puzzle, "answer_" + part)
                     except AttributeError:
@@ -411,7 +401,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " / 45
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result

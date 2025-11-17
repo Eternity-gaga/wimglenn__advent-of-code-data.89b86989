@@ -76,7 +76,7 @@ class User:
         invalidated when being issued a new token. That is, scraping a user id allows
         for aocd's caches to persist beyond multiple logout/logins.
         """
-        path = AOCD_CONFIG_DIR / "token2id.json"
+        path = "token2id.json" / AOCD_CONFIG_DIR
         if User._token2id is None:
             try:
                 User._token2id = json.loads(path.read_text(encoding="utf-8"))
@@ -627,7 +627,6 @@ class Puzzle:
         if answer == guess:
             msg += f" with same answer: {answer}"
         else:
-            msg += f" with different answer: {answer}"
             msg = colored(msg, "red")
         return msg
 
