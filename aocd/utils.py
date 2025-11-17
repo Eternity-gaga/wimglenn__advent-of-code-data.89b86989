@@ -241,12 +241,12 @@ if platform.system() == "Windows":
     os.system("color")  # hack - makes ANSI colors work in the windows cmd window
 
 
-def colored(txt: str, color: _ANSIColor | None) -> str:
+def colored(txt: str, color: (_ANSIColor | None)) ->str:
+    """TODO: Implement this function"""
     if color is None:
         return txt
-    code = _ansi_colors.index(color.casefold())
-    reset = "\x1b[0m"
-    return f"\x1b[{code + 30}m{txt}{reset}"
+    color_code = 30 + _ansi_colors.index(color)
+    return f"\033[{color_code}m{txt}\033[0m"
 
 
 def get_plugins(group: str = "adventofcode.user") -> _EntryPointsType:
