@@ -826,16 +826,32 @@ class Puzzle:
         return result
 
     @staticmethod
-    def all(user: User | None = None) -> t.Iterator[Puzzle]:
+    def all(user: (User | None)=None) ->t.Iterator[Puzzle]:
         """
         Return an iterator over all known puzzles that are currently playable.
         """
-        for year in count(2015):
-            for day in range(1, 26):
-                puzzle = Puzzle(year, day, user)
-                if datetime.now(tz=AOC_TZ) < puzzle.unlock_time(local=False):
-                    return
-                yield puzzle
+        if user is None:
+            user = default_user()
+        now = datetime.now(tz=AOC_TZ)
+        current_year = now.year
+        current_day = now.day if now.month == 12 else 0
+    
+        for year in range(2015, current_year + 1):
+            max_day = 25
+            if year == current_year:
+                max_day = min(current_day, 25)
+        
+            for day in range(1, max_day + 1):
+                puzzle = Puzzle(year=year, day=day, user=user)
+                try:
+                    # Try to access input data to verify puzzle is playable
+                    puzzle.input_data
+                    yield puzzle
+                except PuzzleLockedError:
+                    continue
+                except Exception:
+                    # Skip any other errors (like network issues)
+                    continue
 
 
 def _parse_duration(s):
