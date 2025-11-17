@@ -157,15 +157,6 @@ def main() -> t.NoReturn:
             file=sys.stderr,
         )
         sys.exit(1)
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.user' entry-point.\n"
-            "See https://github.com/wimglenn/advent-of-code-sample "
-            "for an example plugin package structure.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
     if args.verbose is None:
         log_level = logging.WARNING
     elif args.verbose == 1:
@@ -411,7 +402,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " * 46
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
