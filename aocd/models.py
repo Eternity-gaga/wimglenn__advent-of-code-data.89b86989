@@ -225,14 +225,6 @@ class Puzzle:
         from the server and then cached. Note that your puzzle inputs are associated
         with your user id, and will never change, they're safe to cache indefinitely.
         """
-        try:
-            # use previously received data, if any existing
-            data = self.input_data_path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            log.debug("input_data cache miss %s", self.input_data_path)
-        else:
-            log.debug("input_data cache hit %s", self.input_data_path)
-            return data.rstrip("\r\n")
         sanitized = "..." + self.user.token[-4:]
         log.info("getting data year=%s day=%s token=%s", self.year, self.day, sanitized)
         response = http.get(self.input_data_url, token=self.user.token)
