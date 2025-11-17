@@ -390,10 +390,6 @@ def run_for(
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
                             try:
-                                puzzle._submit(answer, part, reopen=reopen, quiet=True)
-                            except AocdError as err:
-                                log.warning("error submitting - %s", err)
-                            try:
                                 expected = getattr(puzzle, "answer_" + part)
                             except AttributeError:
                                 pass
