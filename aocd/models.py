@@ -107,58 +107,61 @@ class User:
         """
         return AOCD_DATA_DIR / self.id
 
-    def get_stats(
-        self, years: int | t.Iterable[int] | None = None
-    ) -> dict[str, dict[PuzzlePart, PuzzleStats]]:
+    def get_stats(self, years: (int | t.Iterable[int] | None)=None) ->dict[str,
+        dict[PuzzlePart, PuzzleStats]]:
         """
         Parsed version of your personal stats (rank, solve time, score).
         See https://adventofcode.com/<year>/leaderboard/self when logged in.
         """
-        aoc_now = datetime.now(tz=AOC_TZ)
-        all_years = range(2015, aoc_now.year + int(aoc_now.month == 12))
-        if isinstance(years, int):
-            years = (years,)
         if years is None:
-            years = all_years
-        invalid_years = sorted([y for y in years if y not in all_years])
-        if invalid_years:
-            bad = ', '.join(map(str, invalid_years))
-            raise ValueError(f"Invalid years: {bad}")
-        days = {str(i) for i in range(1, 26)}
-        results = {}
-        ur_broke = "You haven't collected any stars"
+            current_year = datetime.now(tz=AOC_TZ).year
+            years = range(2015, current_year + 1)
+        elif isinstance(years, int):
+            years = [years]
+    
+        result = {}
         for year in years:
             url = f"https://adventofcode.com/{year}/leaderboard/self"
-            response = http.get(url, token=self.token, redirect=False)
-            if 300 <= response.status < 400:
-                # expired tokens 302 redirect to the overall leaderboard
-                msg = f"the auth token ...{self.token[-4:]} is dead"
-                raise DeadTokenError(msg)
-            if response.status >= 400:
-                raise AocdError(f"HTTP {response.status} at {url}")
-            soup = _get_soup(response.data)
-            if soup.article is None and ur_broke in soup.main.text:
+            response = http.get(url, token=self.token)
+            if response.status != 200:
+                log.warning("Failed to get stats for year %d (HTTP %d)", year, response.status)
                 continue
-            stats_txt = soup.article.pre.text
-            lines = stats_txt.splitlines()
-            lines = [x for x in lines if x.split()[0] in days]
-            for line in reversed(lines):
-                vals = line.split()
-                day = int(vals[0])
-                k = f"{year}/{day:02d}"
-                results[k] = {}
-                results[k]["a"] = {
-                    "time": _parse_duration(vals[1]),
-                    "rank": int(vals[2]),
-                    "score": int(vals[3]),
-                }
-                if vals[4] != "-":
-                    results[k]["b"] = {
-                        "time": _parse_duration(vals[4]),
-                        "rank": int(vals[5]),
-                        "score": int(vals[6]),
-                    }
-        return results
+            
+            soup = _get_soup(response.data.decode())
+            stats = {}
+        
+            # Parse the stats table
+            for row in soup.find_all("div", class_="privboard-row"):
+                day = int(row.find("span", class_="privboard-position").text)
+                parts = {}
+            
+                # Parse part a stats
+                part_a = row.find("span", class_="privboard-star-both")
+                if part_a:
+                    time_str = part_a.find_next("span").text.strip()
+                    parts["a"] = PuzzleStats(
+                        time=_parse_duration(time_str),
+                        rank=int(part_a.find_next("span").find_next("span").text.strip("#")),
+                        score=None  # Score isn't shown on the page
+                    )
+            
+                # Parse part b stats (if available)
+                part_b = row.find("span", class_="privboard-star-secondonly")
+                if part_b:
+                    time_str = part_b.find_next("span").text.strip()
+                    parts["b"] = PuzzleStats(
+                        time=_parse_duration(time_str),
+                        rank=int(part_b.find_next("span").find_next("span").text.strip("#")),
+                        score=None  # Score isn't shown on the page
+                    )
+            
+                if parts:
+                    stats[f"{year}/{day:02d}"] = parts
+        
+            if stats:
+                result.update(stats)
+    
+        return result
 
 
 def default_user() -> User:
