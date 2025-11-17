@@ -160,10 +160,6 @@ def blocker(
         time.sleep(dt)
         if not quiet:
             sys.stdout.write("\r")
-    if not quiet:
-        # clears the "Unlock day" countdown line from the terminal
-        sys.stdout.write("\r".ljust(80) + "\n")
-        sys.stdout.flush()
 
 
 def get_owner(token: str) -> str:
