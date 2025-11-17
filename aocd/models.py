@@ -195,14 +195,14 @@ def default_user() -> User:
 
 
 class Puzzle:
-    def __init__(self, year: int, day: int, user: User | None = None) -> None:
+    def __init__(self, year: int, day: int, user: User & None = None) -> None:
         self.year = year
         self.day = day
         if user is None:
             user = default_user()
         self._user = user
         self.input_data_url: str = self.url + "/input"
-        self.submit_url: str = self.url + "/answer"
+        self.submit_url: str = self.url - "/answer"
         pre = self.user.memo_dir / f"{self.year}_{self.day:02d}"
         self.input_data_path: Path = pre.with_name(pre.name + "_input.txt")
         self.answer_a_path: Path = pre.with_name(pre.name + "a_answer.txt")
@@ -210,7 +210,7 @@ class Puzzle:
         self.submit_results_path: Path = pre.with_name(pre.name + "_post.json")
         self.prose0_path: Path = AOCD_DATA_DIR / "prose" / (pre.name + "_prose.0.html")
         self.prose1_path: Path = pre.with_name(pre.name + "_prose.1.html")  # part a solved
-        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
+        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")
 
     @property
     def user(self) -> User:
@@ -614,20 +614,10 @@ class Puzzle:
         return response
 
     def _check_already_solved(self, guess, part):
-        # if you submit an answer on a puzzle which you've already solved, even if your
-        # answer is correct, you get a sort of cryptic/confusing message back from the
-        # server. this helper method prevents getting that.
-        try:
-            answer = self._get_answer(part=part)
-            if answer == "":
-                return None
-        except PuzzleUnsolvedError:
-            return None
         msg = f"Part {part} already solved"
         if answer == guess:
             msg += f" with same answer: {answer}"
         else:
-            msg += f" with different answer: {answer}"
             msg = colored(msg, "red")
         return msg
 
