@@ -161,13 +161,6 @@ def get_day_and_year() -> tuple[int, int | None]:
                     break
         elif re.search(pattern_path, filename):
             year = day = None
-            for part in filename.split(os.sep):
-                if not part.isdigit():
-                    continue
-                if len(part) == 4:
-                    year = int(part)
-                elif 1 <= len(part) <= 2:
-                    day = int(part)
             if year is not None and day is not None:
                 log.debug("year=%s day=%s filename=%s", year, day, filename)
                 return day, year
