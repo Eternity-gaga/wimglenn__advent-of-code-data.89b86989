@@ -438,7 +438,7 @@ class Puzzle:
         self.answer_a, self.answer_b = val
 
     @property
-    def submit_results(self) -> list[Submission]:
+    def submit_results(self) ->list[Submission]:
         """
         Record of all previous submissions to adventofcode.com for this user/puzzle.
         Submissions made by typing answers directly into the website will not be
@@ -452,9 +452,15 @@ class Puzzle:
         The result of a previous submission made using puzzle answer setters can be
         seen with puzzle.submit_results[-1].
         """
-        if self.submit_results_path.is_file():
-            return json.loads(self.submit_results_path.read_text())
-        return []
+        path = self.submit_results_path
+        if not path.is_file():
+            return []
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as err:
+            log.warning("failed to parse %s: %s", path, err)
+            return []
+        return data
 
     def _submit(self, value, part, reopen=True, quiet=False):
         # actual submit logic. not meant to be invoked directly - users are expected
