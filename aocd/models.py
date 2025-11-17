@@ -673,19 +673,14 @@ class Puzzle:
         Note: Answers are only revealed after a correct submission. If you've
         not already solved the puzzle, PuzzleUnsolvedError will be raised.
         """
-        if part == "b" and self.day == 25:
-            return ""
-        answer_path = getattr(self, f"answer_{part}_path")
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
-        # check puzzle page for any previously solved answers.
-        # if these were solved by typing into the website directly, rather than using
-        # aocd submit, then our caches might not know about the answers yet.
-        self._request_puzzle_page()
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
-        msg = f"Answer {self.year}-{self.day}{part} is not available"
-        raise PuzzleUnsolvedError(msg)
+        path = getattr(self, f"answer_{part}_path")
+        try:
+            answer = path.read_text(encoding="utf-8").strip()
+        except FileNotFoundError:
+            raise PuzzleUnsolvedError(f"Part {part} not solved yet")
+        if not answer:
+            raise PuzzleUnsolvedError(f"Part {part} not solved yet")
+        return answer
 
     def solve(self) -> tuple[AnswerValue, AnswerValue]:
         """
