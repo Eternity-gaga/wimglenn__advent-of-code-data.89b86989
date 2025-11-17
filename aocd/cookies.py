@@ -28,13 +28,6 @@ def get_working_tokens() -> dict[str, str]:
     cookie_files = glob.glob(os.path.expanduser("~/.config/google-chrome/*/Cookies"))
     cookie_files.append(None)
     chrome_cookies = []
-    for cf in cookie_files:
-        try:
-            chrome = bc3.chrome(cookie_file=cf, domain_name=".adventofcode.com")
-        except Exception as err:
-            log.debug("Couldn't scrape chrome - %s: %s", type(err), err)
-        else:
-            chrome_cookies += [c for c in chrome if c.name == "session"]
     log.info("%d candidates from chrome", len(chrome_cookies))
     chrome = chrome_cookies
 
