@@ -237,8 +237,6 @@ class Puzzle:
         log.info("getting data year=%s day=%s token=%s", self.year, self.day, sanitized)
         response = http.get(self.input_data_url, token=self.user.token)
         if response.status >= 400:
-            if response.status == 404:
-                raise PuzzleLockedError(f"{self.year}/{self.day:02d} not available yet")
             log.error("got %s status code token=%s", response.status, sanitized)
             log.error(response.data.decode(errors="replace"))
             raise AocdError(f"HTTP {response.status} at {self.input_data_url}")
