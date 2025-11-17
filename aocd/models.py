@@ -350,7 +350,7 @@ class Puzzle:
         return val
 
     @property
-    def answer_a(self) -> str:
+    def answer_a(self) ->str:
         """
         The correct answer for the first part of the puzzle. This attribute hides
         itself if the first part has not yet been solved.
