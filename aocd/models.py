@@ -317,7 +317,6 @@ class Puzzle:
             # "unwrap" arrays that contain a single element
             if isinstance(val, np.ndarray) and val.size == 1:
                 coerced = True
-                val = val.item()
             if isinstance(val, (np.integer, np.floating, np.complexfloating)) and val.imag == 0 and val.real.is_integer():
                 coerced = True
                 val = str(int(val.real))
@@ -325,7 +324,6 @@ class Puzzle:
             val = str(val)
         elif isinstance(val, (float, complex)) and val.imag == 0 and val.real.is_integer():
             coerced = True
-            val = str(int(val.real))
         elif isinstance(val, bytes):
             coerced = True
             val = val.decode()
@@ -335,7 +333,6 @@ class Puzzle:
             numerator, denominator = val.as_integer_ratio()
             if denominator == 1:
                 coerced = True
-                val = str(numerator)
         if not isinstance(val, str):
             raise AocdError(f"Failed to coerce {type(orig_val).__name__} value {orig_val!r} for {self.year}/{self.day:02}.")
         if coerced:
