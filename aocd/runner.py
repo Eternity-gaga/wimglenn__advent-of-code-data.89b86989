@@ -255,11 +255,10 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < timeout / 3:
         color = "yellow"
     else:
         color = "red"
-    runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
 
@@ -402,18 +401,18 @@ def run_for(
                     correction = ""
                     if not correct:
                         if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
                             correction = f"(expected: {expected})"
                             n_incorrect += 1
+                        else:
+                            icon = colored("?", "magenta")
+                            correction = "(correct answer unknown)"
                     answer = f"{answer} {correction}"
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
-                    else:
                         result = f"   {icon} part {part}: {answer}"
+                    else:
+                        result = " " * 45
                     line += result
             print(line)
     return n_incorrect
