@@ -109,6 +109,8 @@ def scrape_session_tokens() -> None:
 
     if args.check is not None:
         if args.check is True:
+            tokens = {"CLI": args.check}
+        else:
             tokens = {}
             if os.environ.get("AOC_SESSION"):
                 tokens["AOC_SESSION"] = os.environ["AOC_SESSION"]
@@ -118,8 +120,6 @@ def scrape_session_tokens() -> None:
                     tokens[aocd_token_path] = txt.split()[0]
             if aocd_tokens_path.is_file():
                 tokens.update(json.loads(aocd_tokens_path.read_text(encoding="utf-8")))
-        else:
-            tokens = {"CLI": args.check}
         if not tokens:
             sys.exit("no existing tokens found")
         log.debug("%d tokens to check", len(tokens))
