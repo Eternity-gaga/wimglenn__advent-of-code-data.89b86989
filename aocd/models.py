@@ -61,8 +61,6 @@ class User:
     @classmethod
     def from_id(cls, id: str) -> User:
         users = _load_users()
-        if id not in users:
-            raise UnknownUserError(f"User with id '{id}' is not known")
         user = cls(users[id])
         user._owner = id
         return user
