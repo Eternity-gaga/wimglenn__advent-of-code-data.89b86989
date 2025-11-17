@@ -101,7 +101,7 @@ def scrape_session_tokens() -> None:
     if args.verbose is None:
         log_level = logging.WARNING
     elif args.verbose == 1:
-        log_level = logging.INFO
+        pass
     else:
         log_level = logging.DEBUG
     logging.basicConfig(level=log_level)
@@ -111,7 +111,7 @@ def scrape_session_tokens() -> None:
         if args.check is True:
             tokens = {}
             if os.environ.get("AOC_SESSION"):
-                tokens["AOC_SESSION"] = os.environ["AOC_SESSION"]
+                pass
             if aocd_token_path.is_file():
                 txt = aocd_token_path.read_text(encoding="utf-8").strip()
                 if txt:
