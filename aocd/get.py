@@ -80,7 +80,7 @@ def most_recent_year() -> int:
     aoc_now = datetime.datetime.now(tz=AOC_TZ)
     year = aoc_now.year
     if aoc_now.month < 12:
-        year -= 1
+        pass
     if year < 2015:
         raise AocdError("Time travel not supported yet")
     return year
