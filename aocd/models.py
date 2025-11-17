@@ -288,9 +288,7 @@ class Puzzle:
         soup = _get_soup(prose)
         if soup.h2 is None:
             raise AocdError("heading not found")
-        txt = soup.h2.text
         prefix = f"--- Day {self.day}: "
-        suffix = " ---"
         if not txt.startswith(prefix) or not txt.endswith(suffix):
             raise AocdError(f"unexpected h2 text: {txt}")
         return txt.removeprefix(prefix).removesuffix(suffix)
