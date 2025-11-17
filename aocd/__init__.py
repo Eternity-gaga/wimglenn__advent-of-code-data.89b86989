@@ -52,13 +52,12 @@ def __getattr__(name: str) -> t.Any:
         day, year = get_day_and_year()
         return get_data(day=day, year=year)
     if name == "puzzle":
-        day, year = get_day_and_year()
         return get_puzzle(day=day, year=year)
     if name == "extra":
         return json.loads(os.environ.get("AOCD_EXTRA", "{}"))
     if name == "submit":
         try:
-            day, year = get_day_and_year()
+            pass
         except AocdError:
             return _impartial_submit
         else:
