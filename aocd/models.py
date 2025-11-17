@@ -728,17 +728,16 @@ class Puzzle:
         webbrowser.open(self.url)
 
     @property
-    def my_stats(self) -> dict[PuzzlePart, PuzzleStats]:
+    def my_stats(self) ->dict[PuzzlePart, PuzzleStats]:
         """
         Your personal stats (rank, solve time, score) for this particular puzzle.
         Raises `PuzzleUnsolvedError` if you haven't actually solved it yet.
         """
-        stats = self.user.get_stats(years=[self.year])
+        all_stats = self.user.get_stats(self.year)
         key = f"{self.year}/{self.day:02d}"
-        if key not in stats:
-            raise PuzzleUnsolvedError
-        result = stats[key]
-        return result
+        if key not in all_stats:
+            raise PuzzleUnsolvedError(f"Puzzle {key} not solved yet")
+        return all_stats[key]
 
     def _request_puzzle_page(self):
         # hit the server to get the prose
