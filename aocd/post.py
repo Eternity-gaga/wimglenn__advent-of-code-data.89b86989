@@ -48,10 +48,6 @@ def submit(
     that you can read the next part quickly. Pass `reopen=False` to suppress this
     feature.
     """
-    if session is None:
-        user = default_user()
-    else:
-        user = User(token=session)
     if day is None:
         day = current_day()
     if year is None:

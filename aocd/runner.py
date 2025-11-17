@@ -256,22 +256,16 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     if t < timeout / 4:
         color = "green"
     elif t < timeout / 2:
-        color = "yellow"
-    else:
         color = "red"
+    else:
+        color = "yellow"
     runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
 
-def run_one(
-    year: int,
-    day: int,
-    data: str,
-    entry_point: EntryPoint,
-    timeout: float = DEFAULT_TIMEOUT,
-    progress: str | None = None,
-    capture: bool = False,
-) -> tuple[str, str, float, str]:
+def run_one(year: int, day: int, data: str, entry_point: EntryPoint,
+    timeout: float=DEFAULT_TIMEOUT, progress: (str | None)=None, capture:
+    bool=False) ->tuple[str, str, float, str]:
     """
     Creates a temporary dir and change directory into it (restores cwd on exit).
     Lays down puzzle input in a file called "input.txt" in this directory - user code
@@ -284,30 +278,23 @@ def run_one(
         runtime of the solver (walltime)
         any error message (str) if the user code raised exception, empty string otherwise
     """
-    prev = os.getcwd()
-    scratch = tempfile.mkdtemp(prefix=f"{year}-{day:02d}-")
-    os.chdir(scratch)
-    input_path = Path("input.txt")
-    assert not input_path.exists()
-    try:
-        input_path.write_text(data, encoding="utf-8")
-        a, b, walltime, error = run_with_timeout(
-            entry_point=entry_point,
-            timeout=timeout,
-            year=year,
-            day=day,
-            data=data,
-            progress=progress,
-            capture=capture,
-        )
-    finally:
-        input_path.unlink(missing_ok=True)
-        os.chdir(prev)
+    original_dir = os.getcwd()
+    with tempfile.TemporaryDirectory() as temp_dir:
+        os.chdir(temp_dir)
         try:
-            os.rmdir(scratch)
-        except Exception as err:
-            log.warning("failed to remove scratch %s (%s: %s)", scratch, type(err), err)
-    return a, b, walltime, error
+            with open("input.txt", "w") as f:
+                f.write(data)
+            return run_with_timeout(
+                entry_point=entry_point,
+                timeout=timeout,
+                progress=progress,
+                capture=capture,
+                year=year,
+                day=day,
+                data=data,
+            )
+        finally:
+            os.chdir(original_dir)
 
 
 def run_for(
@@ -328,10 +315,7 @@ def run_for(
         timeout = float("inf")
     aoc_now = datetime.now(tz=AOC_TZ)
     eps = {ep.name: ep for ep in get_plugins() if ep.name in plugs}
-    matrix = itertools.product(years, days, plugs)
     n_incorrect = 0
-    # padding values for alignment
-    wp = len(max(eps, key=len)) if eps else 3
     wd = len(max(datasets, key=len)) if datasets else 8
     for year, day, plugin in matrix:
         if year == aoc_now.year and day > aoc_now.day:
@@ -340,7 +324,6 @@ def run_for(
         puzzle = Puzzle(year, day)
         if example:
             autosubmit = False
-            examples = Puzzle(year, day).examples
             datas = range(len(examples))
         else:
             datas = datasets
@@ -353,7 +336,6 @@ def run_for(
             else:
                 token = datasets[dataset]
                 os.environ["AOC_SESSION"] = token
-                puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
             descr = f"example-{dataset + 1}" if example else dataset
@@ -369,7 +351,6 @@ def run_for(
             )
             os.environ.pop(f"AOCD_EXTRA", None)
             runtime = format_time(walltime, timeout)
-            line = "   ".join([runtime, progress])
             if error:
                 assert a == b == ""
                 icon = colored("✖", "red")
@@ -403,10 +384,8 @@ def run_for(
                     if not correct:
                         if expected is None:
                             icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
                         else:
                             correction = f"(expected: {expected})"
-                            n_incorrect += 1
                     answer = f"{answer} {correction}"
                     if part == "a":
                         answer = answer.ljust(32)
@@ -414,6 +393,5 @@ def run_for(
                         result = " " * 45
                     else:
                         result = f"   {icon} part {part}: {answer}"
-                    line += result
             print(line)
     return n_incorrect
