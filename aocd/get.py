@@ -86,17 +86,15 @@ def most_recent_year() -> int:
     return year
 
 
-def current_day() -> int:
+def current_day() ->int:
     """
     Most recent day, if it's during the Advent of Code. Happy Holidays!
     Day 1 is assumed, otherwise.
     """
     aoc_now = datetime.datetime.now(tz=AOC_TZ)
-    if aoc_now.month != 12:
-        log.warning("current_day is only available in December (EST)")
-        return 1
-    day = min(aoc_now.day, 25)
-    return day
+    if aoc_now.month == 12 and 1 <= aoc_now.day <= 25:
+        return aoc_now.day
+    return 1
 
 
 def get_day_and_year() -> tuple[int, int | None]:
