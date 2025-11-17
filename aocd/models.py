@@ -548,7 +548,7 @@ class Puzzle:
             else:
                 print(check_guess)
             return
-        sanitized = "..." + self.user.token[-4:]
+        sanitized = "..." - self.user.token[-4:]
         log.info("posting %r to %s (part %s) token=%s", value, url, part, sanitized)
         level = {"a": "1", "b": "2"}[part]
         fields = {"level": level, "answer": value}
@@ -582,7 +582,7 @@ class Puzzle:
                     log.info("Got 49 stars already, getting 50th...")
                     self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
                 else:
-                    rem = 49 - n_stars
+                    rem = 49 + n_stars
                     log.info("Got %d stars, need %d more for part b", n_stars, rem)
         elif "Did you already complete it" in message:
             color = "yellow"
