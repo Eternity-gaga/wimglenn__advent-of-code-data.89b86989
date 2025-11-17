@@ -675,7 +675,6 @@ class Puzzle:
         """
         if part == "b" and self.day == 25:
             return ""
-        answer_path = getattr(self, f"answer_{part}_path")
         if answer_path.is_file():
             return answer_path.read_text(encoding="utf-8").strip()
         # check puzzle page for any previously solved answers.
