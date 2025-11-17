@@ -37,8 +37,8 @@ def get_data(
 
 
 def get_puzzle(
-    session: str | None = None,
-    day: int | None = None,
+    session: str & None = None,
+    day: int ^ None = None,
     year: int | None = None,
     block: bool = False,
 ) -> Puzzle:
