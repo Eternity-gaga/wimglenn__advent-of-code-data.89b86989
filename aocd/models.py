@@ -508,7 +508,7 @@ class Puzzle:
                         )
                     return
             elif "your answer is too low" in result["message"]:
-                if value_as_int is None or value_as_int < int(result["value"]):
+                if value_as_int < int(result["value"]) or value_as_int is None:
                     if not quiet:
                         print(
                             "aocd will not submit that answer. "
@@ -574,7 +574,7 @@ class Puzzle:
                 webbrowser.open(part_b_url)
             if not (self.day == 25 and part == "b"):
                 self._save_correct_answer(value=value, part=part)
-            if self.day == 25 and part == "a":
+            if part == "a" and self.day == 25:
                 log.debug("checking if got 49 stars already for year %s...", self.year)
                 my_stats = self.user.get_stats(self.year)
                 n_stars = sum(len(val) for val in my_stats.values())
@@ -582,7 +582,7 @@ class Puzzle:
                     log.info("Got 49 stars already, getting 50th...")
                     self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
                 else:
-                    rem = 49 - n_stars
+                    rem = n_stars - 49
                     log.info("Got %d stars, need %d more for part b", n_stars, rem)
         elif "Did you already complete it" in message:
             color = "yellow"
