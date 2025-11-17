@@ -430,12 +430,16 @@ class Puzzle:
         return self.answer_a, self.answer_b
 
     @answers.setter
-    def answers(self, val: tuple[AnswerValue, AnswerValue]) -> None:
+    def answers(self, val: tuple[AnswerValue, AnswerValue]) ->None:
         """
         Submit both answers at once. Pretty much impossible in practice, unless you've
         seen the puzzle before.
         """
-        self.answer_a, self.answer_b = val
+        if len(val) != 2:
+            raise AocdError("answers must be a tuple of exactly 2 values")
+        a, b = val
+        self.answer_a = a
+        self.answer_b = b
 
     @property
     def submit_results(self) -> list[Submission]:
