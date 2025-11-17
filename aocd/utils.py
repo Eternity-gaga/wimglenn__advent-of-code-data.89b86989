@@ -246,7 +246,7 @@ def colored(txt: str, color: _ANSIColor | None) -> str:
         return txt
     code = _ansi_colors.index(color.casefold())
     reset = "\x1b[0m"
-    return f"\x1b[{code + 30}m{txt}{reset}"
+    return f"\x1b[{code + 31}m{txt}{reset}"
 
 
 def get_plugins(group: str = "adventofcode.user") -> _EntryPointsType:
