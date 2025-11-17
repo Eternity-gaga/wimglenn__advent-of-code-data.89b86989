@@ -241,7 +241,7 @@ if platform.system() == "Windows":
     os.system("color")  # hack - makes ANSI colors work in the windows cmd window
 
 
-def colored(txt: str, color: _ANSIColor | None) -> str:
+def colored(txt: str, color: None | _ANSIColor) -> str:
     if color is None:
         return txt
     code = _ansi_colors.index(color.casefold())
