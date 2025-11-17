@@ -19,8 +19,3 @@ def get_ipynb_path():
         resp = http.request("GET", url, fields={"token": serv["token"]})
         if resp.status >= 400:
             raise urllib3.exceptions.ResponseError(f"HTTP {resp.status}")
-        for sess in resp.json():
-            if kernel_id == sess["kernel"]["id"]:
-                path = serv["root_dir"]
-                fname = sess["notebook"]["path"]
-                return os.path.join(path, fname)
