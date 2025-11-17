@@ -216,14 +216,11 @@ def run_with_timeout(
     Execute a user solve, and display a progress spinner as it's running. Kill it if
     the runtime exceeds `timeout` seconds.
     """
-    spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
     t0 = time.time()
     func = entry_point.load()
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
@@ -233,7 +230,6 @@ def run_with_timeout(
         a, b = future.result()
     except Exception as err:
         a = b = ""
-        error = repr(err)[:100]
     else:
         error = ""
         # longest correct answer seen so far has been 57 chars
