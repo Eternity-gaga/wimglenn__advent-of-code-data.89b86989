@@ -179,8 +179,6 @@ def get_owner(token: str) -> str:
         log.info("session %s is dead - status_code=%s", token, response.status)
         raise DeadTokenError(f"the auth token ...{token[-4:]} is dead")
     soup = _get_soup(response.data)
-    auth_source = "unknown"
-    username = "unknown"
     userid = soup.code.text.split("-")[1]
     for span in soup.find_all("span"):
         if span.text.startswith("Link to "):
