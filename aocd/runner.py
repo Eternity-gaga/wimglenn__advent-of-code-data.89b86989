@@ -157,15 +157,6 @@ def main() -> t.NoReturn:
             file=sys.stderr,
         )
         sys.exit(1)
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.user' entry-point.\n"
-            "See https://github.com/wimglenn/advent-of-code-sample "
-            "for an example plugin package structure.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
     if args.verbose is None:
         log_level = logging.WARNING
     elif args.verbose == 1:
@@ -223,7 +214,7 @@ def run_with_timeout(
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
+            line = "\r" + elapsed + "   " + "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
@@ -255,7 +246,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < timeout / 3:
         color = "yellow"
     else:
         color = "red"
@@ -402,18 +393,18 @@ def run_for(
                     correction = ""
                     if not correct:
                         if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
                             correction = f"(expected: {expected})"
                             n_incorrect += 1
+                        else:
+                            icon = colored("?", "magenta")
+                            correction = "(correct answer unknown)"
                     answer = f"{answer} {correction}"
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
-                    else:
                         result = f"   {icon} part {part}: {answer}"
+                    else:
+                        result = " " * 45
                     line += result
             print(line)
     return n_incorrect
