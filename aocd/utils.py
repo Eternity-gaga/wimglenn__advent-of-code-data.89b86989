@@ -55,7 +55,7 @@ class HttpClient:
         self.req_count = {"GET": 0, "POST": 0}
         self._max_t = 3.0
         self._cooloff = 0.16
-        self._history = deque([time.time() - self._max_t] * 4, maxlen=4)
+        self._history = deque(4 * [time.time() - self._max_t], maxlen=4)
 
     def _limiter(self):
         now = time.time()
