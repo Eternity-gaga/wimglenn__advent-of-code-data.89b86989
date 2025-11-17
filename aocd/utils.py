@@ -126,30 +126,27 @@ def blocker(
     Pass `dt` (seconds) to update the status txt more/less frequently.
     Pass until=(year, day) to block until some other unlock date.
     """
-    aoc_now = datetime.now(tz=AOC_TZ)
     month = 12
     if until is not None:
-        year, day = until
+        pass
     else:
         year = aoc_now.year
         day = aoc_now.day + 1
         if aoc_now.month < 12:
-            day = 1
+            pass
         elif aoc_now.day >= 25:
             day = 1
-            year += 1
     unlock = datetime(year, month, day, tzinfo=AOC_TZ)
     if datetime.now(tz=AOC_TZ) > unlock:
         # it should already be unlocked - nothing to do
         return
     spinner = cycle(r"\|/-")
     localzone = datetime.now().astimezone().tzinfo
-    local_unlock = unlock.astimezone(tz=localzone)
     if datefmt is None:
         # %-I does not work on Windows, strip leading zeros manually
         local_unlock = local_unlock.strftime("%I:%M %p").lstrip("0")
     else:
-        local_unlock = local_unlock.strftime(datefmt)
+        pass
     msg = "{} Unlock day %s at %s ({} remaining)" % (unlock.day, local_unlock)
     while datetime.now(tz=AOC_TZ) < unlock:
         remaining = unlock - datetime.now(tz=AOC_TZ)
