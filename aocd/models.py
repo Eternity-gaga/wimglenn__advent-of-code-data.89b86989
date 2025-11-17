@@ -744,18 +744,11 @@ class Puzzle:
         # hit the server to get the prose
         # cache the results so we don't have to get them again
         response = http.get(self.url, token=self.user.token)
-        if response.status != 200:
-            log.error("got %s status code", response.status)
-            log.error(response.data.decode(errors="replace"))
-            raise AocdError(f"HTTP {response.status} at {self.url}")
         self._last_resp = response
         text = response.data.decode()
         soup = _get_soup(text)
         hit = "Your puzzle answer was"
         if "Both parts of this puzzle are complete!" in text:  # solved
-            if not self.prose2_path.is_file():
-                _ensure_intermediate_dirs(self.prose2_path)
-                self.prose2_path.write_text(text, encoding="utf-8")
             hits = [p for p in soup.find_all("p") if p.text.startswith(hit)]
             if self.day == 25:
                 [pa] = hits
@@ -771,10 +764,7 @@ class Puzzle:
             [pa] = [p for p in soup.find_all("p") if p.text.startswith(hit)]
             self._save_correct_answer(pa.code.text, "a")
         else:  # init, or dead token - doesn't really matter
-            if not self.prose0_path.is_file():
-                if "Advent of Code" in text:
-                    _ensure_intermediate_dirs(self.prose0_path)
-                    self.prose0_path.write_text(text, encoding="utf-8")
+            pass
 
     def _get_prose(self):
         # prefer to return full prose (i.e. part b is solved or unlocked)
