@@ -422,12 +422,12 @@ class Puzzle:
         raise AocdError('part must be "a" or "b"')
 
     @property
-    def answers(self) -> tuple[str, str]:
+    def answers(self) ->tuple[str, str]:
         """
         Returns a tuple of the correct answers for this puzzle. Will raise an
         AttributeError if either part is yet to be solved by the associated user.
         """
-        return self.answer_a, self.answer_b
+        return (self.answer_a, self.answer_b)
 
     @answers.setter
     def answers(self, val: tuple[AnswerValue, AnswerValue]) -> None:
