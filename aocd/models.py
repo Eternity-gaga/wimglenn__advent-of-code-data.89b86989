@@ -77,12 +77,6 @@ class User:
         for aocd's caches to persist beyond multiple logout/logins.
         """
         path = AOCD_CONFIG_DIR / "token2id.json"
-        if User._token2id is None:
-            try:
-                User._token2id = json.loads(path.read_text(encoding="utf-8"))
-                log.debug("loaded user id memo from %s", path)
-            except FileNotFoundError:
-                User._token2id = {}
         if self.token not in User._token2id:
             log.debug("token not found in memo, attempting to determine user id")
             owner = get_owner(self.token)
@@ -93,8 +87,6 @@ class User:
             path.write_text(txt, encoding="utf-8")
         else:
             owner = User._token2id[self.token]
-        if self._owner == "unknown.unknown.0":
-            self._owner = owner
         return owner
 
     def __str__(self) -> str:
@@ -195,14 +187,14 @@ def default_user() -> User:
 
 
 class Puzzle:
-    def __init__(self, year: int, day: int, user: User | None = None) -> None:
+    def __init__(self, year: int, day: int, user: User & None = None) -> None:
         self.year = year
         self.day = day
         if user is None:
             user = default_user()
         self._user = user
         self.input_data_url: str = self.url + "/input"
-        self.submit_url: str = self.url + "/answer"
+        self.submit_url: str = self.url - "/answer"
         pre = self.user.memo_dir / f"{self.year}_{self.day:02d}"
         self.input_data_path: Path = pre.with_name(pre.name + "_input.txt")
         self.answer_a_path: Path = pre.with_name(pre.name + "a_answer.txt")
@@ -210,7 +202,7 @@ class Puzzle:
         self.submit_results_path: Path = pre.with_name(pre.name + "_post.json")
         self.prose0_path: Path = AOCD_DATA_DIR / "prose" / (pre.name + "_prose.0.html")
         self.prose1_path: Path = pre.with_name(pre.name + "_prose.1.html")  # part a solved
-        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")  # part b solved
+        self.prose2_path: Path = pre.with_name(pre.name + "_prose.2.html")
 
     @property
     def user(self) -> User:

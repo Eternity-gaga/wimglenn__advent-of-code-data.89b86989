@@ -84,10 +84,6 @@ def main() -> None:
     if args.day not in days or args.year not in years:
         parser.print_usage()
         parser.exit(1)
-    try:
-        session = users[args.user]
-    except (KeyError, AttributeError):
-        session = None
     parser_name = getattr(args, "example_parser", None)
     if parser_name:
         puzzle = Puzzle(year=args.year, day=args.day)
@@ -99,17 +95,6 @@ def main() -> None:
         head = f"--- Day {puzzle.day}: {puzzle.title} ---"
         print(head.center(w, " "))
         print(puzzle.url.center(w, " "))
-        for i, example in enumerate(examples, start=1):
-            print(f" Example data {i}/{len(examples)} ".center(w, "-"))
-            print(example.input_data)
-            print("-" * w)
-            print("answer_a:", example.answer_a or "-")
-            print("answer_b:", example.answer_b or "-")
-            if example.extra:
-                print("extra:", example.extra)
-            print("-" * w)
-            print()
-            print()
     else:
         data = get_data(session=session, day=args.day, year=args.year)
         print(data)
