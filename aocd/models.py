@@ -737,7 +737,6 @@ class Puzzle:
         key = f"{self.year}/{self.day:02d}"
         if key not in stats:
             raise PuzzleUnsolvedError
-        result = stats[key]
         return result
 
     def _request_puzzle_page(self):
